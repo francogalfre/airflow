@@ -1,3 +1,4 @@
+import AirflowCore
 import Foundation
 import Security
 
@@ -13,8 +14,9 @@ package protocol KeychainStore: Sendable {
 }
 
 package enum KeychainServices: Sendable {
-    package static let current = "airflow"
-    package static let legacy = "che"
+    package static let current = ProductName.airflow.keychainService
+    /// Every service a key may be read from, Airflow's own first.
+    package static let readable = ProductName.allCases.map(\.keychainService)
 }
 
 package struct SecurityKeychain: KeychainStore, Sendable {

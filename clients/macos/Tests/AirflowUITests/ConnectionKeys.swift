@@ -193,6 +193,21 @@ import Testing
         #expect(validator.calls.isEmpty)
     }
 
+    @Test func freefallKeysAreReadBeforeCheKeysAndLeftInPlace() async throws {
+        let freefall = KeychainQuery(service: "freefall", account: "OPENROUTER_API_KEY")
+        let che = KeychainQuery(service: "che", account: "OPENROUTER_API_KEY")
+        let keychain = FakeKeychain(items: [freefall: "sk-or-freefall", che: "sk-or-che"])
+        let connections = makeConnections(keychain: keychain)
+
+        #expect(await connections.status("key") == .unverified)
+        #expect(keychain.readLog.map(\.service) == ["airflow", "freefall"])
+
+        try await connections.disconnect("key")
+
+        #expect(keychain.value(service: "freefall", account: "OPENROUTER_API_KEY") == "sk-or-freefall")
+        #expect(keychain.saveLog.isEmpty)
+    }
+
     @Test func disconnectDeletesOnlyAirflowAndClearsVerification() async throws {
         let keychain = FakeKeychain()
         let connections = makeConnections(keychain: keychain, validator: FakeValidator(.valid))

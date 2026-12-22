@@ -16,7 +16,7 @@ APP_BUNDLE = Path("clients/macos/build/development/Airflow.app")
 APP_BINARY = APP_BUNDLE / "Contents/MacOS/Airflow"
 CODESIGN = "/usr/bin/codesign"
 CHECKOUT_PYTHON = Path(".venv/bin/python")
-SETUP_VARIABLES = ("AIRFLOW_SETUP_URL", "CHE_SETUP_URL")
+SETUP_VARIABLES = ("AIRFLOW_SETUP_URL", "FREEFALL_SETUP_URL", "CHE_SETUP_URL")
 OFFLINE_VARIABLES = {
     "HF_HUB_OFFLINE": "1",
     "TRANSFORMERS_OFFLINE": "1",

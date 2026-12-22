@@ -3,8 +3,8 @@
 The agent decides by itself when a request needs the cloud model, so the key has to be
 there without the user starting anything from a terminal. It is kept in the macOS keychain
 (service "airflow"), never in a file of the project. Every key name is one of the vendors'
-`key_env` values in `data/providers.yaml`. A key stored before the rename, under the service
-"che", is still read; it is never copied or moved to the new service.
+`key_env` values in `data/providers.yaml`. A key stored under an older service, "freefall" and
+then "che", is still read; it is never copied or moved to the new service.
 
     key = secrets.get("OPENROUTER_API_KEY")
     secrets.store("OPENROUTER_API_KEY", key)       # once
@@ -17,7 +17,8 @@ import subprocess
 import sys
 
 SERVICE = "airflow"
-LEGACY_SERVICE = "che"
+LEGACY_SERVICES = ("freefall", "che")
+SERVICES = (SERVICE, *LEGACY_SERVICES)
 SECURITY = "/usr/bin/security"
 ITEM_NOT_FOUND = 44
 USAGE = "usage: python -m runtime.secrets NAME   (the key is read from standard input)"
@@ -36,7 +37,9 @@ def get(name: str, run=subprocess.run, environ=None) -> str | None:
     if env.get(name):
         return env[name]
 
-    return _find(SERVICE, name, run) or _find(LEGACY_SERVICE, name, run)
+    found = (_find(service, name, run) for service in SERVICES)
+
+    return next((key for key in found if key), None)
 
 
 def _find(service: str, name: str, run) -> str | None:
@@ -51,7 +54,7 @@ def _find(service: str, name: str, run) -> str | None:
 
 def stored(name: str, run=subprocess.run) -> bool:
     """Check item metadata only, without requesting passwords or considering shell variables."""
-    for service in (SERVICE, LEGACY_SERVICE):
+    for service in SERVICES:
         try:
             result = run([SECURITY, "find-generic-password", "-s", service, "-a", name],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)

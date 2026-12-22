@@ -1,3 +1,4 @@
+import os
 import threading
 from collections.abc import Iterator, Mapping
 from string import printable
@@ -5,7 +6,7 @@ from string import printable
 import pytest
 
 from tests.support.clipboard_guard import ClipboardGuard, guarded_clipboard
-from runtime import host, layout, screencache
+from runtime import environment, host, layout, screencache
 from runtime.host import appcatalog, devices, events, recognition, taps
 
 _TEST_APP_PATHS = {
@@ -155,6 +156,15 @@ class _FakeAppCatalog:
         if bundle_name.endswith(".app"):
             bundle_name = bundle_name[:-4]
         return bundle_name.casefold() in _TEST_BROWSER_NAMES
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _no_variables_under_an_older_name() -> Iterator[None]:
+    """Hide what the person's shell still sets under a name the product had before."""
+    with pytest.MonkeyPatch.context() as patch:
+        for name in [name for name in os.environ if name.startswith(environment.LEGACY_PREFIXES)]:
+            patch.delenv(name)
+        yield
 
 
 @pytest.fixture(scope="session")

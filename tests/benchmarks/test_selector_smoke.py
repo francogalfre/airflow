@@ -146,9 +146,9 @@ def test_force_offline_environment_forces_flags_and_drops_overrides() -> None:
         "AIRFLOW_MODELS_URL": "https://models.example.test", "CHE_MODELS_URL": "https://old.example.test",
         "CHE_CLOUD": "1", "CHE_MODELS_OFFLINE": "0", "KEEP": "1",
     }
+    environment |= {name.replace("CHE_", "FREEFALL_"): "old" for name in environment if name.startswith("CHE_")}
 
     force_offline_environment(environment)
-
     assert environment == {
         "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
         "AIRFLOW_CLOUD": "0", "AIRFLOW_MODELS_OFFLINE": "1", "KEEP": "1",

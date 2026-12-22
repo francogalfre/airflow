@@ -40,7 +40,8 @@ public enum CoreLocator {
     package static func locateProduction(environment: [String: String], home: URL,
                                          usable: (Launch) -> Bool = installed) throws -> Launch {
         // Remove legacy paths and environment aliases once the Python installer has migrated.
-        let roots = [support(home), home.appending(path: "Library/Application Support/che")]
+        // Freefall's runtime is left out: it does not read AIRFLOW_REQUIRE_ACCOUNT_CHOICE.
+        let roots = [support(home), ProductName.che.support(home)]
         for root in roots {
             let runtime = root.appending(path: "runtime")
             if let installed = candidates(runtime).first(where: usable) { return installed }
@@ -86,35 +87,29 @@ public enum CoreLocator {
 
     /// Location for new installations and preferences.
     public static func support(_ home: URL) -> URL {
-        home.appending(path: "Library/Application Support/Airflow")
+        ProductName.airflow.support(home)
     }
 
     /// Prefer explicit Airflow overrides, including empty ones.
     public static func normalized(_ environment: [String: String]) -> [String: String] {
         var variables = environment
         for name in ["CORE_DIR", "CORE_PYTHON", "SETUP_URL", "ME"] {
-            variables["AIRFLOW_" + name] = environment["AIRFLOW_" + name] ?? environment["CHE_" + name]
+            variables["AIRFLOW_" + name] = ProductName.variable(name, in: environment)
         }
         return variables
     }
 
-    /// The user's own data: the Airflow file, or the one an earlier install left when it is the only one.
+    /// The user's own data: the Airflow file, or the one an earlier install left when Airflow has none.
     public static func profile(_ home: URL) -> URL {
-        let current = support(home).appending(path: "me.yaml")
-        let earlier = home.appending(path: "Library/Application Support/che/me.yaml")
-        let files = FileManager.default
-        return !files.fileExists(atPath: current.path) && files.fileExists(atPath: earlier.path) ? earlier : current
+        ProductName.userFile("me.yaml", home: home)
     }
 
-    /// The notes the planner follows in one app, or the file an earlier install left when it is the only one.
+    /// The notes the planner follows in one app, or the file an earlier install left when Airflow has none.
     public static func notes(_ home: URL) -> URL {
-        let current = support(home).appending(path: "app-notes.json")
-        let earlier = home.appending(path: "Library/Application Support/che/app-notes.json")
-        let files = FileManager.default
-        return !files.fileExists(atPath: current.path) && files.fileExists(atPath: earlier.path) ? earlier : current
+        ProductName.userFile("app-notes.json", home: home)
     }
 
-    /// Direct both generations of the child to the same local profile during migration.
+    /// Direct every generation of the child to the same local profile during migration.
     package static func childEnvironment(_ environment: [String: String], home: URL,
                                          isBundledPayload: Bool = false) -> [String: String] {
         var variables = normalized(environment)
@@ -126,7 +121,7 @@ public enum CoreLocator {
         ] {
             variables.removeValue(forKey: name)
         }
-        for prefix in ["AIRFLOW_", "CHE_"] {
+        for prefix in ProductName.allCases.map(\.environmentPrefix) {
             for name in ["BRAIN", "PLANNER", "MODEL", "BASE_URL", "ESCALATION_MODEL", "LOOK_MODEL",
                          "TRACE", "SETTINGS"] {
                 variables.removeValue(forKey: prefix + name)
@@ -145,8 +140,9 @@ public enum CoreLocator {
             }
         }
         let profile = variables["AIRFLOW_ME"] ?? profile(home).path
-        variables["AIRFLOW_ME"] = profile
-        variables["CHE_ME"] = profile
+        for product in ProductName.allCases {
+            variables[product.environmentPrefix + "ME"] = profile
+        }
         return variables
     }
 

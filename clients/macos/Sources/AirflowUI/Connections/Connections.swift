@@ -192,11 +192,11 @@ package final class AccountConnections {
     }
 
     private func storedKey(account: String) -> String? {
-        if let current = keychain.read(service: KeychainServices.current, account: account) {
-            return current
+        for service in KeychainServices.readable {
+            if let key = keychain.read(service: service, account: account) { return key }
         }
 
-        return keychain.read(service: KeychainServices.legacy, account: account)
+        return nil
     }
 
     private func isValidKey(_ key: String) -> Bool {

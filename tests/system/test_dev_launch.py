@@ -51,13 +51,14 @@ def test_checkout_environment_sets_checkout_core_and_removes_setup_addresses() -
 
     environment = dev_launch.checkout_environment(
         root,
-        {"AIRFLOW_SETUP_URL": "https://example.test/setup", "CHE_SETUP_URL": "https://example.test/old", "KEEP": "1"},
+        {"AIRFLOW_SETUP_URL": "https://example.test/setup", "FREEFALL_SETUP_URL": "https://example.test/earlier",
+         "CHE_SETUP_URL": "https://example.test/old", "KEEP": "1"},
     )
 
     assert environment["AIRFLOW_CORE_DIR"] == str(root)
     assert environment["AIRFLOW_CORE_PYTHON"] == str(root / ".venv/bin/python")
     assert environment["KEEP"] == "1"
-    assert "AIRFLOW_SETUP_URL" not in environment and "CHE_SETUP_URL" not in environment
+    assert not any(name.endswith("SETUP_URL") for name in environment)
 
 
 def test_build_plan_uses_the_development_bundle_direct_binary_and_ad_hoc_signing(tmp_path: Path) -> None:

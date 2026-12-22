@@ -34,3 +34,16 @@ def test_the_airflow_file_wins_when_both_folders_have_one(tmp_path, monkeypatch)
 
     assert support.user_file("settings.json") == current
     assert open(legacy, encoding="utf-8").read() == "old"
+
+
+def test_the_older_folders_are_tried_newest_name_first(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    place(str(tmp_path), "che", "oldest")
+    freefall = place(str(tmp_path), "Freefall", "old")
+
+    assert support.user_file("settings.json") == freefall
+
+    current = place(str(tmp_path), "Airflow", "new")
+
+    assert support.user_file("settings.json") == current
+    assert open(freefall, encoding="utf-8").read() == "old"

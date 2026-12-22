@@ -34,7 +34,7 @@ const VENDOR_ENDPOINT_VARIABLES: [&str; 5] = [
     "CODEX_API_KEY",
 ];
 
-const CONFIGURATION_VARIABLES: [&str; 16] = [
+const CONFIGURATION_VARIABLES: [&str; 24] = [
     "AIRFLOW_BRAIN",
     "AIRFLOW_PLANNER",
     "AIRFLOW_MODEL",
@@ -43,6 +43,14 @@ const CONFIGURATION_VARIABLES: [&str; 16] = [
     "AIRFLOW_LOOK_MODEL",
     "AIRFLOW_TRACE",
     "AIRFLOW_SETTINGS",
+    "FREEFALL_BRAIN",
+    "FREEFALL_PLANNER",
+    "FREEFALL_MODEL",
+    "FREEFALL_BASE_URL",
+    "FREEFALL_ESCALATION_MODEL",
+    "FREEFALL_LOOK_MODEL",
+    "FREEFALL_TRACE",
+    "FREEFALL_SETTINGS",
     "CHE_BRAIN",
     "CHE_PLANNER",
     "CHE_MODEL",
@@ -92,14 +100,27 @@ mod tests {
     }
 
     #[test]
-    fn removes_the_python_and_configuration_variables() {
+    fn removes_the_python_variables() {
         let mut command = Command::new("python");
         command.env("PYTHONPATH", "/tmp");
-        command.env("AIRFLOW_MODEL", "a-model");
 
         scrub_environment(&mut command);
 
         assert!(is_removed(&command, "PYTHONPATH"));
-        assert!(is_removed(&command, "AIRFLOW_MODEL"));
+    }
+
+    #[test]
+    fn removes_the_configuration_variables_under_every_prefix() {
+        let names = ["AIRFLOW_MODEL", "FREEFALL_MODEL", "CHE_MODEL"];
+        let mut command = Command::new("python");
+        for name in names {
+            command.env(name, "a-model");
+        }
+
+        scrub_environment(&mut command);
+
+        for name in names {
+            assert!(is_removed(&command, name), "{name} reached the child");
+        }
     }
 }

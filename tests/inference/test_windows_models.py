@@ -16,4 +16,6 @@ def test_windows_model_folder_stays_under_localappdata(monkeypatch: pytest.Monke
     monkeypatch.setenv("LOCALAPPDATA", local_app_data)
 
     assert models.home() == os.path.join(local_app_data, "Airflow", "models")
-    assert models.legacy_home() == os.path.join(local_app_data, "che", "models")
+    assert models.legacy_homes() == (
+        os.path.join(local_app_data, "Freefall", "models"), os.path.join(local_app_data, "che", "models"),
+    )

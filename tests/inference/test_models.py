@@ -172,7 +172,7 @@ def test_a_model_fetched_into_the_older_folder_is_still_used_and_nothing_is_fetc
     monkeypatch.delenv("CHE_MODELS", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "home" / "share"))
-    legacy = os.path.join(models.legacy_home(), "selector")
+    legacy = os.path.join(models.legacy_homes()[-1], "selector")
     shutil.copytree(world["published"] / "selector", legacy)
     assert models.path("selector") == legacy
     assert models.ensure(client=world["client"]) == [] and world["server"].seen == []

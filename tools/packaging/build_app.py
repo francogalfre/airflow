@@ -23,8 +23,8 @@ and remembered as "Airflow".
 Run it again after the code or the models change: the runtime is replaced, the environment is
 rebuilt only when the list of packages changed. Logs: ~/Library/Logs/Airflow/.
 
-A build from before the rename (`~/Applications/Che.app`, its runtime in `Application Support/che`
-and its logs in `~/Library/Logs/che`) is left where it is: nothing here moves or deletes it.
+A build under an older name (`Freefall.app` or `Che.app`, with its runtime and logs in folders named
+`Freefall` or `che`) is left where it is: nothing here moves or deletes it.
 """
 from __future__ import annotations
 

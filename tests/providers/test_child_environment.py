@@ -77,7 +77,7 @@ def test_subscription_provider_keys_tokens_and_endpoints_are_removed(name: str) 
 
 
 def test_unknown_variables_and_airflow_controls_are_not_passed_to_the_planner() -> None:
-    inherited = {"UNRELATED": "value", "AIRFLOW_CLOUD": "1", "CHE_BRAIN": "openrouter"}
+    inherited = {"UNRELATED": "value", "AIRFLOW_CLOUD": "1", "FREEFALL_CLOUD": "1", "CHE_BRAIN": "openrouter"}
 
     assert planner_environment(inherited) == {}
 

@@ -26,3 +26,20 @@ def test_the_process_environment_is_read_when_no_mapping_is_given(monkeypatch):
     monkeypatch.setenv("CHE_TRACE", "/tmp/trace")
 
     assert environment.variable("TRACE") == "/tmp/trace"
+
+
+def test_the_freefall_name_still_works_alone():
+    assert environment.variable("CLOUD", {"FREEFALL_CLOUD": "0"}) == "0"
+
+
+def test_the_names_are_tried_newest_first():
+    every_name = {"CHE_CLOUD": "oldest", "FREEFALL_CLOUD": "old", "AIRFLOW_CLOUD": "new"}
+
+    assert environment.variable("CLOUD", every_name) == "new"
+    del every_name["AIRFLOW_CLOUD"]
+    assert environment.variable("CLOUD", every_name) == "old"
+
+
+def test_a_newer_name_set_to_nothing_wins_over_every_older_one():
+    assert environment.variable("LOG", {"AIRFLOW_LOG": "", "FREEFALL_LOG": "full", "CHE_LOG": "full"}) == ""
+    assert environment.variable("LOG", {"FREEFALL_LOG": "", "CHE_LOG": "full"}) == ""

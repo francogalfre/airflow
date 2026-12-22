@@ -10,6 +10,7 @@ from typing import Protocol
 
 from benchmark.paired import percentile
 from runtime.actions import Action
+from runtime.environment import PREFIXES
 from runtime.lang import fold
 from runtime.snapshot import Element, Snapshot
 
@@ -31,11 +32,8 @@ OFFLINE_ENVIRONMENT = {
     "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
     "AIRFLOW_CLOUD": "0", "AIRFLOW_MODELS_OFFLINE": "1",
 }
-OVERRIDE_VARIABLES = (
-    "AIRFLOW_SELECTOR_MODEL", "CHE_SELECTOR_MODEL", "AIRFLOW_SELECTOR_ADAPTER", "CHE_SELECTOR_ADAPTER",
-    "AIRFLOW_PREFILTER", "CHE_PREFILTER", "AIRFLOW_K", "CHE_K", "AIRFLOW_MODELS_URL", "CHE_MODELS_URL",
-    "CHE_CLOUD", "CHE_MODELS_OFFLINE",
-)
+OVERRIDE_NAMES = ("SELECTOR_MODEL", "SELECTOR_ADAPTER", "PREFILTER", "K", "MODELS_URL", "CLOUD", "MODELS_OFFLINE")
+OVERRIDE_VARIABLES = tuple(prefix + name for prefix in PREFIXES for name in OVERRIDE_NAMES)
 
 
 @dataclass(frozen=True)

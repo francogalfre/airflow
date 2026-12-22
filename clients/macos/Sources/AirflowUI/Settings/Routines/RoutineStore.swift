@@ -69,17 +69,17 @@ struct RoutineStore: Sendable {
         return Calendar.current.date(from: DateComponents(year: year, month: month, day: day))
     }
 
-    /// The core's file, or the one an earlier install left when it is the only one.
+    /// The file the core running in this user's session reads.
     static var defaultFile: URL {
-        let files = FileManager.default
-        let home = files.homeDirectoryForCurrentUser
-        let variables = ProcessInfo.processInfo.environment
-        let chosen = variables["AIRFLOW_ROUTINES"] ?? variables["CHE_ROUTINES"]
+        location(environment: ProcessInfo.processInfo.environment, home: FileManager.default.homeDirectoryForCurrentUser)
+    }
+
+    /// The file the environment names, else the newest one Airflow or an earlier install left.
+    static func location(environment: [String: String], home: URL) -> URL {
+        let chosen = ProductName.variable("ROUTINES", in: environment)
         if let chosen, !chosen.isEmpty { return URL(filePath: (chosen as NSString).expandingTildeInPath) }
 
-        let current = CoreLocator.support(home).appending(path: fileName)
-        let earlier = home.appending(path: "Library/Application Support/che").appending(path: fileName)
-        return !files.fileExists(atPath: current.path) && files.fileExists(atPath: earlier.path) ? earlier : current
+        return ProductName.userFile(fileName, home: home)
     }
 }
 
