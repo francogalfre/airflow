@@ -36,6 +36,7 @@ Start with [contributing](CONTRIBUTING.md), the [engineering standard](CODE.md) 
 Use the [benchmark guide](BENCHMARKS.md) to choose a workload. The
 [offline challenges](CHALLENGES.md) exercise commands on simulated screens. The
 [benchmark pages](BENCHMARK_PAGES.md) are games and software that time any desktop agent the same way.
+The [external arena](BENCHMARK_ARENA.md) scores it on browser games that somebody else wrote.
 [Vision checks](VISION.md) measure local image processing. See
 [background testing](BACKGROUND_TESTING.md) for commands that must preserve foreground focus.
 The [speed benchmark](../benchmark/speed/README.md) times the loop's own cost offline, and
