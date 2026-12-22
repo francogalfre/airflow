@@ -79,7 +79,8 @@ tab than requested, and using credentials or tokens the app should not touch.
   account needs `OPENROUTER_API_KEY` in Airflow's keychain and the Mac app requires an explicit
   account choice. An account names a vendor from `data/providers.yaml` (or a `vendor:model` spec),
   validated before use. Stored API
-  keys live in the login keychain, not in a project file; usage logs keep
+  keys live in the login keychain, not in a project file, under the service `airflow` (keys left
+  under the older services `freefall` and `che` are still read, never copied); usage logs keep
   timings, tokens and cost without payloads. Runtime JSONL logs are owner-only and reject symlinks,
   hard links, special files and foreign ownership; trace files are created owner-only with
   exclusive creation and no symlink following. Opt-in `AIRFLOW_LOG=full` and `AIRFLOW_TRACE` can

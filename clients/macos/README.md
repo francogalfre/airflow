@@ -40,7 +40,10 @@ running. Choose **Start** at the end of the guide to start listening once the co
 The cloud opens a panel with the last command, current steps and settings shortcuts.
 Choose **Settings > Local models** to fetch optional downloads or check for updates. The profile
 editor saves flat fields in `~/Library/Application Support/Airflow/me.yaml`, preserving other
-keys, and asks the core to read it again (`profile_reload`).
+keys, and asks the core to read it again (`profile_reload`). While Airflow has no file of its own,
+the profile, the app notes and the routines are read and kept in the folder an earlier install left:
+`Freefall`, then `che`. Keys saved under those names in the keychain are still read. Nothing is
+moved or copied.
 
 ## Releases
 
@@ -103,12 +106,13 @@ Production lookup checks installed runtimes first, under
 `~/Library/Application Support/che/runtime`. Under each runtime it checks `bin/python3`,
 `python/bin/python3` and `venv/bin/python` with the runtime server module in `core/` beside the
 runtime, `runtime/airflow/`, the runtime root or the legacy `che/` directory. A usable
-installation takes precedence over environment overrides.
+installation takes precedence over environment overrides. A runtime installed under
+`~/Library/Application Support/Freefall` is never used, because it does not read `AIRFLOW_*` names.
 
 When no usable installation exists, production lookup uses both absolute `AIRFLOW_CORE_DIR` and
 `AIRFLOW_CORE_PYTHON` and runs the interpreter with `-m runtime.server` in `AIRFLOW_CORE_DIR`.
-`AIRFLOW_*` names take precedence over legacy `CHE_*` aliases. To run the production client
-against a checkout, export both paths from `clients/macos`:
+`AIRFLOW_*` names take precedence over the legacy `FREEFALL_*` aliases, and those over `CHE_*`. To run
+the production client against a checkout, export both paths from `clients/macos`:
 
 ```sh
 export AIRFLOW_CORE_DIR="$(cd ../.. && pwd)"
@@ -134,7 +138,8 @@ or launching anything. `make dev-app` builds with
 `clients/macos/build/development/Airflow.app` (bundle identifier `app.airflow.mac.dev`), signs it
 ad hoc with `/usr/bin/codesign --force --sign -`, and runs the bundle executable directly with
 `AIRFLOW_CORE_DIR` and `AIRFLOW_CORE_PYTHON` set to the checkout. It clears
-`AIRFLOW_SETUP_URL` and `CHE_SETUP_URL` so setup downloads are disabled, and it installs nothing.
+`AIRFLOW_SETUP_URL`, `FREEFALL_SETUP_URL` and `CHE_SETUP_URL` so setup downloads are disabled, and
+it installs nothing.
 
 The development launcher needs `python3` on `PATH`, `.venv/bin/python` from `make setup`, the
 runtime server module, and `clients/macos/scripts/build-app.sh`. The development client is compiled

@@ -7,6 +7,32 @@ All notable changes to Airflow are documented in this file. The format is based 
 
 ## [Unreleased]
 
+### Renamed to Airflow (2026-12-22)
+
+The product was called Freefall and is now Airflow, the name of its repository.
+
+- **New names.** Environment variables are `AIRFLOW_*`, user files live in
+  `~/Library/Application Support/Airflow/` and keys in the login keychain under the service
+  `airflow`. The app is `Airflow.app` with bundle id `app.airflow.mac` and URL scheme `airflow://`,
+  and the MCP tools are `airflow_*`.
+- **What you had keeps working.** Files, keys, fetched models and variables left by Freefall, or by
+  the older `che`, are still read when the Airflow ones do not exist. Nothing is moved or copied. The
+  runtime that Freefall installed is not reused.
+- **What starts empty.** The planner account and spending limit (`intelligence.json`) and the usage
+  history (`usage.sqlite3`), including whether it records, are read only from Airflow's folder.
+
+What you need to do again:
+
+- Grant the macOS permissions to Airflow: macOS ties them to the bundle id, which is new.
+- Set the preferences that only the client keeps, which start fresh.
+- Choose the planner account and the spending limit, and turn usage recording off again if you had it off.
+- Update MCP client configurations to the server `airflow` and the `airflow_*` tool names. See
+  [MCP.md](MCP.md).
+- Say "hey airflow" or "hola airflow": the wake phrases with the earlier name no longer work.
+- Remove the old Freefall app by hand. It is left in place.
+
+See [Coming from Freefall](SETUP.md#coming-from-freefall).
+
 ### Learned skills and a steadier loop (2026-12-21)
 
 - **Airflow learns from what it finishes.** A task that ended well leaves a program made of its
@@ -269,6 +295,8 @@ Measured on an M3 Pro with Chrome as the default browser, outside fullscreen:
   still is.
 
 ### Product name and data locations (2026-12-17)
+
+These locations carried the name Freefall until the [rename](#renamed-to-airflow-2026-12-22).
 
 The product is called Airflow in messages, the menu bar, documentation, `pyproject.toml` and the
 assembled app (`~/Applications/Airflow.app`). The Python package layout does not change.

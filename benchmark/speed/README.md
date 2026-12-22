@@ -49,7 +49,7 @@ read back is not waited for at all.
 
 ## One run on this machine
 
-Apple silicon Mac, macOS, `/Users/galfrevn/Documents/ideas/airflow/.venv/bin/python`,
+Apple silicon Mac, macOS, the checkout's `.venv/bin/python`,
 `python -m benchmark.speed --runs 30 --seed 1 --first-line-ms 600 --line-gap-ms 40 --app-delay-ms 20`:
 
     scenario                 first p50 first p95  done p50  done p95 calls  acts    ok

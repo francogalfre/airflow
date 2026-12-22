@@ -275,12 +275,31 @@ Production builds prefer an installed core under `~/Library/Application Support/
 `AIRFLOW_CORE_DIR` and `AIRFLOW_CORE_PYTHON`; the overrides apply only when no installed core is
 usable. The development app always uses the explicit checkout variables `AIRFLOW_CORE_DIR` and
 `AIRFLOW_CORE_PYTHON` (both absolute paths) and never falls back to an installed core. It starts
-with `AIRFLOW_SETUP_URL` and `CHE_SETUP_URL` omitted, so setup asset downloads are skipped; do
-not set either variable to an empty string, since an empty value is treated as an invalid address
-rather than as unset. `clients/macos/scripts/build-app.sh` assembles and ad hoc
+with `AIRFLOW_SETUP_URL`, `FREEFALL_SETUP_URL` and `CHE_SETUP_URL` omitted, so setup asset downloads
+are skipped; do not set any of them to an empty string, since an empty value is treated as an
+invalid address rather than as unset. `clients/macos/scripts/build-app.sh` assembles and ad hoc
 signs `clients/macos/build/Airflow.app` from the client sources. `swift build` and `swift test`
 build and test the client; `swift run AirflowSnapshots settings-general` renders the UI snapshots
 without a screen or core, one plate per surface, taking a name prefix as its first argument.
+
+## Coming from Freefall
+
+Airflow was called Freefall. What that version left on this Mac is still read when the Airflow
+one does not exist, and after it what the older `che` left. Nothing is moved or copied:
+
+| What | Airflow | Older names, in order |
+| --- | --- | --- |
+| Files and fetched models | `~/Library/Application Support/Airflow/` | `Freefall`, `che` |
+| Keychain service | `airflow` | `freefall`, `che` |
+| Environment variables | `AIRFLOW_*` | `FREEFALL_*`, `CHE_*` |
+
+Two files are the exception and start empty: `intelligence.json` (planner account and spending limit)
+and `usage.sqlite3` (usage history and whether it records). Set them again in Settings.
+
+Airflow installs its own runtime and does not reuse the one of Freefall. The app has a new bundle
+id, so grant its macOS permissions again and set the preferences that only the client keeps. Quit
+the old app and remove `Freefall.app` by hand. An older folder can hold files that are still in use,
+so keep it. For another agent, update the server and tool names as [MCP.md](MCP.md) shows.
 
 ## Local checks and tool prerequisites
 

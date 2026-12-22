@@ -7,7 +7,8 @@ production build, outside any disk image, is not copied to `~/Applications`, and
 installed. Only `make app-plan` does not read, write or create API keys or signing identities.
 Once `make dev-app` launches the app and core, normal runtime behavior applies, including any
 Keychain or credential access those paths perform. The plan and launch environment clear
-`AIRFLOW_SETUP_URL` and `CHE_SETUP_URL` so the client starts with no setup asset downloads.
+`AIRFLOW_SETUP_URL`, `FREEFALL_SETUP_URL` and `CHE_SETUP_URL` so the client starts with no setup
+asset downloads.
 
 ## Prerequisites
 
@@ -52,18 +53,18 @@ python3 tools/checks/dev_launch.py --offline
   not add those variables.
 
 The launcher only changes `AIRFLOW_CORE_DIR`, `AIRFLOW_CORE_PYTHON`,
-`AIRFLOW_SETUP_URL` and `CHE_SETUP_URL` in the app environment, plus the four offline variables
-when `--offline` is passed. Other inherited environment variables are left alone.
+`AIRFLOW_SETUP_URL`, `FREEFALL_SETUP_URL` and `CHE_SETUP_URL` in the app environment, plus the four
+offline variables when `--offline` is passed. Other inherited environment variables are left alone.
 
 `--offline` disables model hub downloads in libraries that honor the Hugging Face offline
 variables, disables project model pack downloads in `runtime/models.py`, and disables the cloud
 planner, forcing local planning. Existing local or fetched packs are still used. When a required
 pack is missing, `runtime/models.py` raises `ModelsError` without fetching even if
 `AIRFLOW_MODELS_URL` or `base_url` in `data/models.yaml` is configured. The setting reads
-`AIRFLOW_MODELS_OFFLINE` (falling back to `CHE_MODELS_OFFLINE`, with the new name winning when
-both are set). `--offline` is still not process network isolation, a firewall or a sandbox: it does
-not block OS-level navigation or other network requests. The `--dry-run --offline` plan prints the
-same scope and limits.
+`AIRFLOW_MODELS_OFFLINE` (falling back to `FREEFALL_MODELS_OFFLINE`, then `CHE_MODELS_OFFLINE`, with
+the newest name winning when several are set). `--offline` is still not process network isolation, a
+firewall or a sandbox: it does not block OS-level navigation or other network requests. The
+`--dry-run --offline` plan prints the same scope and limits.
 
 The development app is compiled with `AIRFLOW_DEVELOPMENT`, uses bundle identifier
 `app.airflow.mac.dev`, and exclusively uses the explicit checkout variables

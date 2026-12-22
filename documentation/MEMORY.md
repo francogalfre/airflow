@@ -9,12 +9,12 @@ on its own. [PRIVACY.md](PRIVACY.md) is the full account of what can leave.
 
 Saved facts are named key and value pairs the user explicitly asked Airflow to remember. They
 live in `recall.json` in Airflow's app-support folder
-(`~/Library/Application Support/Airflow/recall.json` on macOS, or the legacy `che` folder when
-only that exists), or at `AIRFLOW_RECALL`. The file is `0600` in a `0700` folder, writes are
-atomic and locked (`recall.json.lock`), and links, unsafe paths, corrupt documents and files
-owned by another user fail closed. Facts persist without expiry: at most 200 facts and 512,000
-bytes. Keys are folded whole words joined by spaces (case, accents and punctuation ignored);
-values are one cleaned line keeping case and internal punctuation. A key holds at most 80
+(`~/Library/Application Support/Airflow/recall.json` on macOS, or the copy in the older `Freefall`
+folder, then `che`, when Airflow's does not exist), or at `AIRFLOW_RECALL`. The file is `0600` in a
+`0700` folder, writes are atomic and locked (`recall.json.lock`), and links, unsafe paths, corrupt
+documents and files owned by another user fail closed. Facts persist without expiry: at most 200
+facts and 512,000 bytes. Keys are folded whole words joined by spaces (case, accents and punctuation
+ignored); values are one cleaned line keeping case and internal punctuation. A key holds at most 80
 characters and a stored value at most 500, or 200 through a voice or typed command.
 
 ### CLI

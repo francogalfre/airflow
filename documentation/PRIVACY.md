@@ -84,7 +84,8 @@ microphone has its own 250-chunk capture queue. If that queue fills, the stream 
 - API keys are kept in the login keychain (`runtime/secrets.py`, `python -m runtime.secrets`), never
   in a project file: service `airflow`, account names are the `key_env` variables in
   `data/providers.yaml` (`OPENROUTER_API_KEY`, `GEMINI_API_KEY`, `AI_GATEWAY_API_KEY` and the rest).
-  `secrets.get` reads a key from the environment first, then the login keychain; a key that is only
+  `secrets.get` reads a key from the environment first, then the login keychain, where a key missing
+  from `airflow` is looked for under the older services `freefall` and then `che`; a key that is only
   in the shell is not consent and does not enable cloud use. In the CLI path, storing
   `OPENROUTER_API_KEY` in Airflow's keychain entry enables cloud use under the `auto` account
   unless the user has saved an explicit cloud choice (such as `"cloud": false`, "Only on this Mac");
@@ -308,7 +309,9 @@ transcripts, generated text, action details, target labels or quoted action argu
   (`runtime/callrecord.py`, `runtime/usage_log.py`).
 
 Models, weights, adapters and preferences live locally under `~/Library/Application Support/Airflow/`
-and `models/`. Local stores that hold anything derived from requests are:
+and `models/`. A file missing there is used where it is from the older `Freefall` folder, then `che`;
+nothing is moved or copied. `intelligence.json` and `usage.sqlite3` are the exception: they are read
+only from Airflow's folder. Local stores that hold anything derived from requests are:
 
 - `memory.json` (`runtime/memory.py`): only taught aliases and their destination lines, counts and
   dates; no transcripts.
