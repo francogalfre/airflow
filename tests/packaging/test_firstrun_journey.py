@@ -112,3 +112,11 @@ def test_a_reading_slower_than_its_wait_is_tried_once_more() -> None:
         return answers.pop(0)
 
     assert Journey(mac, mac).waits_until(read_slowly, 5)
+
+
+def test_a_window_that_learns_late_that_a_permission_was_given_does_not_wait_for_settings() -> None:
+    mac = FakeMac(comes_late="kTCCServiceListenEvent")
+    journey = Journey(mac, mac)
+
+    assert journey.run() == ()
+    assert journey.notes == ["input-monitoring: macOS already allowed it with an earlier permission"]

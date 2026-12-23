@@ -74,12 +74,14 @@ class Journey:
     def allow_in_settings(self, permission: Permission) -> None:
         """Turn on one of the switches of System Settings, and let macOS open the app again when it asks to."""
         self.begin(permission.name)
-        if self.waits_until(lambda: self.shows(permission.granted), constants.SHORT_WAIT_IN_SECONDS):
+        if not self.shows(permission.granted):
+            self.press(permission.button)
+            self.require(lambda: self.opens_settings() or self.shows(permission.granted),
+                         constants.ANSWER_WAIT_IN_SECONDS, "System Settings did not open")
+        if self.shows(permission.granted):
             self.notes.append(f"{self.step}: macOS already allowed it with an earlier permission")
             return
 
-        self.press(permission.button)
-        self.require(self.opens_settings, constants.ANSWER_WAIT_IN_SECONDS, "System Settings did not open")
         self.turn_on(permission)
         self.expect(lambda: self.shows(permission.granted), f"the window did not show {permission.name} as allowed")
         self.check()

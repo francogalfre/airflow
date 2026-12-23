@@ -32,7 +32,7 @@ The benchmarks in the table use simulated inputs. Running live benchmarks is a s
 
 ## Python inventory
 
-Counts from pytest collection on 2026-12-23: 25,358 cases in 1444 files. Each parameter
+Counts from pytest collection on 2026-12-23: 25,359 cases in 1444 files. Each parameter
 combination has its own case. Dialog tests cover the optional review mode.
 
 | Folder under [tests](../tests) | Cases | Files | What a failure points to |
@@ -48,7 +48,7 @@ combination has its own case. Dialog tests cover the optional review mode.
 | [inference](../tests/inference) | 523 | 23 | Local model inputs, selection and inference adapters |
 | [judge](../tests/judge) | 118 | 11 | Questions to the judge and its local fallback |
 | [moving](../tests/moving) | 228 | 18 | Lines prepared for things that move or show up |
-| [packaging](../tests/packaging) | 813 | 48 | Build manifests, distribution and installation |
+| [packaging](../tests/packaging) | 814 | 48 | Build manifests, distribution and installation |
 | [placing](../tests/placing) | 74 | 5 | Placing pieces that fall |
 | [planning](../tests/planning) | 3,978 | 252 | Sessions, evidence, progress and completion |
 | [privacy](../tests/privacy) | 809 | 50 | Redaction, cloud boundaries, sensitive fields and captures |

@@ -27,6 +27,7 @@ class FakeMac:
     is_question_open: bool = False
     is_settings_open: bool = False
     asks_before_settings: bool = False
+    comes_late: str = ""
     is_settings_question_open: bool = False
     asked: str = ""
     asks_for_password: bool = False
@@ -86,6 +87,10 @@ class FakeMac:
             self.is_question_open = True
             return
         self.asked = next(permission.service for permission in PERMISSIONS if permission.button in names)
+        if self.asked == self.comes_late:
+            self.granted.add(self.asked)
+            return
+
         self.is_settings_question_open = self.asks_before_settings
         self.is_settings_open = not self.asks_before_settings
 
