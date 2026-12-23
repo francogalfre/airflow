@@ -21,6 +21,9 @@ export const DOWNLOAD_PATH = "/download/";
 
 export type Route = "home" | "benchmarks";
 
+export const ROUTES: Route[] = ["home", "benchmarks"];
+export const LANGUAGES: Lang[] = ["en", "es"];
+
 const PATHS: Record<Lang, Record<Route, string>> = {
   en: { home: "/", benchmarks: "/benchmarks/" },
   es: { home: "/es/", benchmarks: "/es/benchmarks/" },
