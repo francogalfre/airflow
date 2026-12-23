@@ -14,10 +14,15 @@ def has_ended(before: Observation, now: Observation) -> bool:
     return not set(before.process_ids) & set(now.process_ids)
 
 
+def describe_absence(now: Observation) -> str | None:
+    """Say that the welcome window is missing, or nothing when it is on the screen, even behind another one."""
+    return None if APP_NAME in now.window_owners else "the welcome window was not on the screen"
+
+
 def describe_window(now: Observation) -> str | None:
     """Say what is wrong with the welcome window, or nothing when it is the first one on the screen."""
-    if APP_NAME not in now.window_owners:
-        return "the welcome window was not on the screen"
+    if absence := describe_absence(now):
+        return absence
 
     front = now.window_owners[0]
     if front != APP_NAME:

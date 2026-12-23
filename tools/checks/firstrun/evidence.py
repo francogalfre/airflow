@@ -12,15 +12,17 @@ from tools.checks.firstrun.schema import Finding, Folders
 
 def summarize(findings: Sequence[Finding], notes: Sequence[str]) -> str:
     """Write the verdict first, then every problem and note, one a line."""
-    lines = [verdict(findings), ""]
+    lines = [verdict(findings, notes), ""]
     lines += [f"- {finding.step}: {finding.sentence}" for finding in findings]
     lines += [f"- note, {note}" for note in notes]
 
     return "\n".join(lines) + "\n"
 
 
-def verdict(findings: Sequence[Finding]) -> str:
+def verdict(findings: Sequence[Finding], notes: Sequence[str] = ()) -> str:
     """Say in one sentence how the first run went."""
+    if not findings and notes:
+        return "The first run works on a clean Mac, but not every step went as it does for a person: read the notes."
     if not findings:
         return "The first run works on a clean Mac."
 

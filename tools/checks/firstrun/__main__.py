@@ -38,6 +38,8 @@ def main() -> int:
     summary = evidence.summarize(findings, journey.notes)
     evidence.keep(folders, summary)
     print(summary)
+    for note in journey.notes:
+        print(f"::warning::{note}")
     if findings:
         print(f"::error::{evidence.verdict(findings)}")
 

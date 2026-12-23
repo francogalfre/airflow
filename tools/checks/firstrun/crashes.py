@@ -2,6 +2,14 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
+from pathlib import Path
+
+from tools.checks.firstrun.constants import APP_NAME
+
+
+def list_crash_reports(folder: Path) -> frozenset[str]:
+    """List the crash reports of the app, which macOS names after the process, and leave out other programs."""
+    return frozenset(file.name for file in folder.glob(f"{APP_NAME}-*.ips"))
 
 
 def explain_crash(report: str) -> str:

@@ -7,7 +7,7 @@ from tools.checks.firstrun.journey import MICROPHONE, SETTINGS_PERMISSIONS
 from tools.checks.firstrun.schema import Account, Element, Observation
 
 PERMISSIONS = (MICROPHONE, *SETTINGS_PERMISSIONS)
-REOPENING_SERVICES = {permission.service for permission in SETTINGS_PERMISSIONS if permission.is_applied_on_reopen}
+REOPENING_SERVICES = {permission.service for permission in SETTINGS_PERMISSIONS if permission.is_followed_by_question}
 
 
 @dataclass
@@ -26,6 +26,7 @@ class FakeMac:
     clock: float = 0.0
     is_question_open: bool = False
     is_settings_open: bool = False
+    is_settings_in_front: bool = False
     asks_before_settings: bool = False
     comes_late: str = ""
     is_settings_question_open: bool = False
@@ -43,7 +44,7 @@ class FakeMac:
     def observe(self) -> Observation:
         owners = [constants.APP_NAME] if self.has_window() else []
         if self.is_settings_open:
-            owners.insert(0, constants.SETTINGS_PROCESS)
+            owners.insert(0 if self.is_settings_in_front else len(owners), constants.SETTINGS_PROCESS)
 
         return Observation((self.process,) if self.process else (), frozenset(self.reports), tuple(owners),
                            self.active_application)
@@ -79,8 +80,12 @@ class FakeMac:
         if not self.is_settings_question_open:
             return False
         self.is_settings_question_open = False
-        self.is_settings_open = True
+        self.open_settings()
         return True
+
+    def open_settings(self) -> None:
+        self.is_settings_open = True
+        self.is_settings_in_front = True
 
     def press_in_window(self, names: tuple[str, ...]) -> None:
         if names == (MICROPHONE.button,):
@@ -92,7 +97,8 @@ class FakeMac:
             return
 
         self.is_settings_question_open = self.asks_before_settings
-        self.is_settings_open = not self.asks_before_settings
+        if not self.asks_before_settings:
+            self.open_settings()
 
     def press_in_settings(self, names: tuple[str, ...]) -> bool:
         if names == constants.REOPEN_BUTTONS:
@@ -117,10 +123,13 @@ class FakeMac:
     def answer_question(self) -> bool:
         self.is_question_open = False
         if self.closes_when_answered:
-            self.process = 0
-            self.reports.add("Airflow-1.ips")
+            self.close_by_itself()
         self.granted.add(MICROPHONE.service)
         return True
+
+    def close_by_itself(self) -> None:
+        self.process = 0
+        self.reports.add("Airflow-1.ips")
 
     def capture(self, name: str) -> None:
         self.pictures.append(name)
@@ -145,7 +154,7 @@ class FakeMac:
 
     def allow(self, service: str) -> None:
         self.granted.add(service)
-        self.is_settings_open = self.stays_behind_settings
+        self.is_settings_in_front = self.stays_behind_settings or service in REOPENING_SERVICES
 
     def is_core_running(self) -> bool:
         return bool(self.process)

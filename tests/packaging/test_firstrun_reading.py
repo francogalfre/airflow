@@ -1,12 +1,17 @@
 from __future__ import annotations
 
 import json
+import sys
+from pathlib import Path
+
+import pytest
 
 from tools.checks.firstrun.__main__ import is_throwaway
-from tools.checks.firstrun.core import name_answer
-from tools.checks.firstrun.crashes import explain_crash
+from tools.checks.firstrun.commands import CommandFailed, run_command
+from tools.checks.firstrun.core import ask, name_answer
+from tools.checks.firstrun.crashes import explain_crash, list_crash_reports
 from tools.checks.firstrun.evidence import summarize
-from tools.checks.firstrun.inspection import describe_window, has_ended, new_crash_reports
+from tools.checks.firstrun.inspection import describe_absence, describe_window, has_ended, new_crash_reports
 from tools.checks.firstrun.schema import Finding, Observation
 
 
@@ -45,6 +50,31 @@ def test_only_the_first_window_of_the_screen_is_in_front() -> None:
     assert describe_window(observe()) == "the welcome window was not on the screen"
 
 
+def test_a_window_behind_another_one_is_not_missing() -> None:
+    assert describe_absence(observe("System Settings", "Airflow")) is None
+    assert describe_absence(observe("System Settings")) == "the welcome window was not on the screen"
+
+
+def test_only_the_crash_reports_of_the_app_count(tmp_path: Path) -> None:
+    for name in ("Airflow-2026-12-23.ips", "SomeOtherProcess-1.ips", "Airflow-notes.txt"):
+        (tmp_path / name).touch()
+
+    assert list_crash_reports(tmp_path) == {"Airflow-2026-12-23.ips"}
+
+
+def test_a_command_that_fails_does_not_tell_its_arguments() -> None:
+    with pytest.raises(CommandFailed) as failure:
+        run_command([sys.executable, "-c", "raise SystemExit(1)", "a password"])
+
+    assert "a password" not in str(failure.value)
+
+
+def test_a_core_that_is_not_there_is_an_answer(tmp_path: Path) -> None:
+    (tmp_path / "core").mkdir()
+
+    assert ask(tmp_path).startswith("nothing, because its Python did not start")
+
+
 def test_another_copy_does_not_hide_that_the_first_one_ended() -> None:
     assert has_ended(observe(processes=(7,)), observe(processes=(8,)))
     assert not has_ended(observe(processes=(7,)), observe(processes=(7, 8)))
@@ -59,6 +89,9 @@ def test_the_core_is_ready_only_when_it_says_so() -> None:
     assert name_answer(['{"v": 1, "type": "error"}'], "") == "error"
     assert name_answer([], "Traceback\nImportError: no module") == "ImportError: no module"
     assert name_answer([], "") == "nothing"
+    assert name_answer(["loading", '{"type": "ready"}'], "") == "ready"
+    assert name_answer(["loading"], "") == "a line that is not a record"
+    assert name_answer(["3"], "") == "a line that is not a record"
 
 
 def test_the_summary_begins_with_the_first_problem() -> None:
@@ -66,6 +99,11 @@ def test_the_summary_begins_with_the_first_problem() -> None:
 
     assert summary.splitlines()[0] == "The first run failed at the step microphone: Airflow closed by itself."
     assert "- core: no answer" in summary
+
+
+def test_a_run_that_did_not_go_as_for_a_person_says_so_in_its_first_line() -> None:
+    assert summarize([], []).splitlines()[0] == "The first run works on a clean Mac."
+    assert "read the notes" in summarize([], ["the switch did not move"]).splitlines()[0]
 
 
 def test_the_mac_of_a_person_is_never_driven() -> None:

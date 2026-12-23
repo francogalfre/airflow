@@ -99,31 +99,34 @@ Some have multiple arguments. Their count is separate from pytest cases.
 
 The [first run workflow](../.github/workflows/firstrun.yml) does what a person does the first time,
 on hosted Macs with macOS 26 and macOS 15 that never had Airflow. Fakes cannot find what it looks for:
-a crash that only appears with the SDK a release is built with, or a window that stays behind System
-Settings. Start it from the Actions page or with `gh`.
+a crash that only appears with the SDK a release is built with, or a window that does not come back
+after System Settings. Start it from the Actions page or with `gh`.
 
 ```sh
 gh workflow run firstrun.yml
 gh workflow run firstrun.yml -f release=v0.2.0
 ```
 
-Without `release` it builds the disk image of the commit with the older SDK of the `macos-15` runner,
-signed ad hoc, and takes the engine from the latest published release. The steps are in
+Without `release` it builds the disk image of the commit on the same runner and with the same pinned
+Xcode as a release ([toolchain.json](../tools/packaging/toolchain.json)), signed ad hoc, and takes the
+engine from the latest published release. The steps are in
 [journey.py](../tools/checks/firstrun/journey.py):
 
 1. Install the app in Applications, open it and wait for the welcome window.
 2. Press the microphone button and Allow in the question macOS shows.
-3. Turn on Airflow for Accessibility, Input Monitoring and Screen Recording with the switches of System
+3. Turn on Airflow for Input Monitoring, Accessibility and Screen Recording with the switches of System
    Settings, sign with an administrator added for the run, and accept Quit & Reopen when macOS offers it.
+   Input Monitoring goes first because Accessibility gives it too. Then close System Settings and expect
+   the window in front without opening the app again.
 4. Wait for the engine to download and start, then greet the installed core and expect `ready`.
 5. Open the app again while the addresses of the release go nowhere.
 
 After each step the app must be the same live process, with no new crash report and its window the first
-one on the screen. A step that leaves the window behind is reported and the run goes on; a crash ends it.
-The job fails with one sentence, and its artifact keeps a picture of every step, the crash reports, the
+one on the screen. While System Settings may still ask to quit and reopen, the window may wait behind it.
+A step that leaves the window behind is reported and the run goes on; a crash ends it. The job fails with one sentence, and its artifact keeps a picture of every step, the crash reports, the
 system log and `summary.md`.
 
 When a switch does not move, the permission is written in the permission database of macOS, which the
-hosted runners leave writable, and the summary says so. The driver refuses to start outside a hosted
-GitHub runner: it never runs on a person's Mac. Its logic is tested with a pretend Mac in
+hosted runners leave writable. The run can still pass, but its first line sends you to the notes.
+The driver refuses to start outside a hosted GitHub runner: it never runs on a person's Mac. Its logic is tested with a pretend Mac in
 `tests/packaging/test_firstrun_*.py`.

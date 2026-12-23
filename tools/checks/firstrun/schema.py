@@ -31,7 +31,7 @@ class Permission:
     button: str
     granted: str
     service: str
-    is_applied_on_reopen: bool
+    is_followed_by_question: bool
 
 
 @dataclass(frozen=True)

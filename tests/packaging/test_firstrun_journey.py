@@ -22,13 +22,12 @@ def test_the_app_closing_after_the_microphone_answer_ends_the_run_with_its_reaso
     assert mac.pictures[-1].endswith("microphone-end")
 
 
-def test_a_window_left_behind_settings_is_reported_and_the_run_goes_on() -> None:
+def test_a_window_left_behind_settings_is_reported_only_where_macos_asks_nothing_more() -> None:
     mac = FakeMac(stays_behind_settings=True)
 
     findings = Journey(mac, mac).run()
 
-    assert [finding.step for finding in findings] == ["accessibility", "input-monitoring", "screen-recording"]
-    assert {finding.sentence for finding in findings} == {"the welcome window was behind System Settings"}
+    assert findings == (Finding("accessibility", "the welcome window was behind System Settings"),)
     assert mac.pictures[-1].endswith("no-network-after")
 
 
@@ -69,8 +68,7 @@ def test_a_window_that_does_not_come_back_after_quit_and_reopen_is_reported() ->
 
     findings = Journey(mac, mac).run()
 
-    assert findings[0].step == "input-monitoring"
-    assert "the welcome window was not on the screen" in {finding.sentence for finding in findings}
+    assert findings[0] == Finding("input-monitoring", "the welcome window was not on the screen")
 
 
 def test_a_switch_that_does_not_move_is_replaced_by_the_database_and_noted() -> None:
@@ -79,15 +77,15 @@ def test_a_switch_that_does_not_move_is_replaced_by_the_database_and_noted() -> 
 
     assert journey.run() == ()
     assert journey.notes[0] == (
-        "accessibility: the switch did not move, so the permission was written in the database")
+        "input-monitoring: the switch did not move, so the permission was written in the database")
 
 
 def test_a_permission_that_came_with_another_one_is_not_asked_again() -> None:
-    mac = FakeMac(granted={"kTCCServiceListenEvent"})
+    mac = FakeMac(granted={"kTCCServiceAccessibility"})
     journey = Journey(mac, mac)
 
     assert journey.run() == ()
-    assert journey.notes == ["input-monitoring: macOS already allowed it with an earlier permission"]
+    assert journey.notes == ["accessibility: macOS already allowed it with an earlier permission"]
 
 
 def test_every_switch_that_asks_for_a_password_is_signed_by_the_administrator_of_the_run() -> None:
@@ -111,12 +109,12 @@ def test_a_reading_slower_than_its_wait_is_tried_once_more() -> None:
         mac.wait(30)
         return answers.pop(0)
 
-    assert Journey(mac, mac).waits_until(read_slowly, 5)
+    assert Journey(mac, mac).poll(read_slowly, 5)
 
 
 def test_a_window_that_learns_late_that_a_permission_was_given_does_not_wait_for_settings() -> None:
-    mac = FakeMac(comes_late="kTCCServiceListenEvent")
+    mac = FakeMac(comes_late="kTCCServiceAccessibility")
     journey = Journey(mac, mac)
 
     assert journey.run() == ()
-    assert journey.notes == ["input-monitoring: macOS already allowed it with an earlier permission"]
+    assert journey.notes == ["accessibility: macOS already allowed it with an earlier permission"]

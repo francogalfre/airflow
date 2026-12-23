@@ -5,10 +5,10 @@ from pathlib import Path
 
 from tools.checks.firstrun import constants
 from tools.checks.firstrun.commands import attempt_command
+from tools.checks.firstrun.crashes import list_crash_reports
 from tools.checks.firstrun.schema import Account, Element, Folders, Observation
 
 SCRIPT = Path(__file__).with_name("screen.js")
-CRASH_PATTERN = "*.ips"
 SYSTEM_PERMISSIONS = "/Library/Application Support/com.apple.TCC/TCC.db"
 PERMISSIONS_QUERY = f"SELECT service, auth_value FROM access WHERE client = '{constants.BUNDLE_IDENTIFIER}'"
 
@@ -21,7 +21,7 @@ class HostedScreen:
         """Read the running copies, the crash reports and the windows from front to back."""
         answer = attempt_command(["osascript", "-l", "JavaScript", str(SCRIPT), "observe"])
         shown = json.loads(answer) if answer else {"windows": [], "active": ""}
-        reports = frozenset(file.name for file in self.folders.crash_reports.glob(CRASH_PATTERN))
+        reports = list_crash_reports(self.folders.crash_reports)
 
         return Observation(running_copies(), reports, tuple(shown["windows"]), shown["active"])
 
