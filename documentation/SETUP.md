@@ -15,8 +15,8 @@ one of 25 languages. English and Spanish have the broadest command coverage. The
   trained-pack download path in `tools/scripts/setup_models.sh` / `install_models.py --download`;
   `llama.cpp` for the local llama.cpp planner; and the `release` dependency group for disk images.
 
-A signed public release is still pending. The current path is to run from a checkout, and it works
-with or without the model packs trained for Airflow, which are in the
+Install the signed app from the [latest release](https://github.com/galfrevn/airflow/releases/latest), or
+run from a checkout, with or without the model packs trained for Airflow, which are in the
 [models-v1](https://github.com/galfrevn/airflow/releases/tag/models-v1) release: see
 [Start today](#start-today).
 

@@ -99,6 +99,13 @@ If it can’t verify the same button in the expected window, it skips the click.
 The [core](documentation/PORTING.md) is tested on Linux, Windows and macOS.
 Live desktop control currently requires macOS 14 or later on Apple Silicon.
 
+### Install it
+
+Download the signed app from the [latest release](https://github.com/galfrevn/airflow/releases/latest) and drag
+it to Applications. The first time it opens it downloads its engine and models, about 1.4 GB, and
+guides you through the permissions. Then hold right Option, say “open Notes” and let go; press Escape
+twice to stop. It tells you when there is a newer version and installs it if you accept.
+
 ### Try it without touching your computer
 
 For the offline demo, use Python 3.12 or 3.13 and [uv](https://docs.astral.sh/uv/). The packages it
@@ -114,7 +121,7 @@ uv sync --locked
 The demo prints the actions Airflow would take on a simulated desktop. It runs offline
 without a microphone, model downloads or control of your computer.
 
-### Talk to your Mac
+### Run it from the code
 
 The first line is optional. It installs the two small models trained for Airflow, which pick a control
 on the Mac, and a lighter copy of the speech model: 1.3 GB, with the [GitHub CLI](https://cli.github.com)
@@ -128,9 +135,10 @@ printf '%s\n' "your-openrouter-key" | .venv/bin/python -m runtime.secrets OPENRO
 ```
 
 The second line is optional too and turns [cloud planning](#optional-cloud-planning) on. Without the
-models of the first line, the first start downloads the public speech model, about 2.5 GB. macOS asks you to allow the microphone, Accessibility
-and Input Monitoring for your terminal. macOS 27.3 calls the second one System & App Protection
-Override. Screen Recording is optional: without it the planner gets no picture. The
+models of the first line, the first start downloads the public speech model, about 2.5 GB. macOS asks
+you to allow the microphone, Accessibility and Input Monitoring for your terminal. macOS 27.3 calls the
+second one System & App Protection Override. Screen Recording is optional: without it the planner gets
+no picture. The
 [setup guide](documentation/SETUP.md) covers the permissions, other providers, servers on your own
 Mac and the menu bar app.
 
