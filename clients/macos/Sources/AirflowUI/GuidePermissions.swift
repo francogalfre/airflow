@@ -13,6 +13,9 @@ extension Guide {
         return access == .granted
     }
 
+    /// Whether the person is on the step of the permissions and one of them is still missing.
+    package var isGivingPermissions: Bool { practice.step == 0 && !(granted && isScreenRecordingGranted) }
+
     /// Whether a permission the person went to allow still reads as missing, or was allowed after the core started.
     /// macOS applies those two only when the app opens again.
     package var needsReopening: Bool {

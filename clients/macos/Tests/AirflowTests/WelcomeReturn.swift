@@ -73,6 +73,20 @@ func theGuideDoesNotCoverTheQuestionThatFollowsASwitch(_ permission: GuidePermis
     #expect(desk.returns == 0)
 }
 
+@MainActor @Test func theLastPermissionStillBringsTheGuideBackOnce() {
+    let desk = Desk()
+    desk.welcome.activated(settings)
+    desk.isGivingPermissions = false
+    desk.welcome.granted([.inputMonitoring])
+
+    desk.welcome.activated(browser)
+    #expect(desk.returns == 1)
+
+    desk.welcome.activated(settings)
+    desk.welcome.activated(browser)
+    #expect(desk.returns == 1)
+}
+
 @MainActor private final class FakeWindow: ReturningWindow {
     var isMiniaturized: Bool
     private(set) var steps: [String] = []

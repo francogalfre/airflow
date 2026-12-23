@@ -8,7 +8,7 @@ import SwiftUI
     private let item: NSStatusItem
     private let guide: Guide
     private let windows: Windows
-    private let welcome = WelcomeRecord(flags: UserDefaults.standard)
+    private let welcome: WelcomeRecord
     private let layer = ScreenLayer()
     private let popover = NSPopover()
     private let dismissal = PopoverDismissal()
@@ -37,19 +37,22 @@ import SwiftUI
         let login = LoginItemService()
         guide.loginItem = login
         guide.launchAtLogin = login.isEnabled
+        let welcome = WelcomeRecord(flags: UserDefaults.standard)
         let windows = Windows(guide: guide,
                               access: SystemAccess(openSettings: { NSWorkspace.shared.open($0) }, asked: asked),
-                              store: ProfileStore(file: CoreLocator.profile(FileManager.default.homeDirectoryForCurrentUser)))
-        let delegate = Application(app: app, guide: guide, windows: windows)
+                              store: ProfileStore(file: CoreLocator.profile(FileManager.default.homeDirectoryForCurrentUser)),
+                              record: welcome)
+        let delegate = Application(app: app, guide: guide, windows: windows, welcome: welcome)
         app.setActivationPolicy(.accessory)
         app.delegate = delegate
         withExtendedLifetime(delegate) { app.run() }
     }
 
-    init(app: NSApplication, guide: Guide, windows: Windows) {
+    init(app: NSApplication, guide: Guide, windows: Windows, welcome: WelcomeRecord) {
         self.app = app
         self.guide = guide
         self.windows = windows
+        self.welcome = welcome
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     }
 
@@ -63,15 +66,12 @@ import SwiftUI
             self?.app.activate()
         }
         layer.connect = { [weak self] in self?.guide.openProviders() }
-        guide.keepProgress = { [welcome] in welcome.keep($0) }
-        windows.opening = { [welcome, guide] in welcome.begin(guide) }
         guide.finish = { [weak self] in
             self?.shouldStart = true
             self?.windows.closeSetup()
         }
         windows.closed = { [weak self] in
             guard let self else { return }
-            welcome.close()
             if !shouldStart {
                 skipped = true
             }

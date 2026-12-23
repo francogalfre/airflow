@@ -23,6 +23,7 @@ struct FrontApp {
     private let isGivingPermissions: () -> Bool
     private let bringBack: () -> Void
     private var isSettingsInFront = false
+    private var isReturnPending = false
 
     init(isGivingPermissions: @escaping () -> Bool, bringBack: @escaping () -> Void) {
         self.isGivingPermissions = isGivingPermissions
@@ -32,6 +33,7 @@ struct FrontApp {
     /// The window just opened over this app.
     func begin(over app: FrontApp?) {
         isSettingsInFront = app?.isSettings ?? false
+        isReturnPending = false
     }
 
     /// A question of macOS over System Settings does not count as leaving it.
@@ -40,13 +42,19 @@ struct FrontApp {
 
         let hasLeftSettings = isSettingsInFront && !app.isSettings
         isSettingsInFront = app.isSettings
-        if hasLeftSettings && isGivingPermissions() { bringBack() }
+        guard hasLeftSettings, isReturnPending || isGivingPermissions() else { return }
+
+        isReturnPending = false
+        bringBack()
     }
 
     /// While System Settings may be asking to quit and reopen, the window waits until the person leaves it.
     func granted(_ permissions: Set<GuidePermission>) {
-        let mayCoverQuestion = isSettingsInFront && permissions.contains { $0.isFollowedByQuestion }
-        guard !permissions.isEmpty, !mayCoverQuestion else { return }
+        guard !permissions.isEmpty else { return }
+        guard !isSettingsInFront || !permissions.contains(where: \.isFollowedByQuestion) else {
+            isReturnPending = true
+            return
+        }
 
         bringBack()
     }
@@ -68,8 +76,13 @@ extension NSWindow: ReturningWindow {}
     window.orderFrontRegardless()
 }
 
+/// Knows which app is in front while it lives.
+@MainActor protocol FrontAppSource: AnyObject {
+    var current: FrontApp? { get }
+}
+
 /// Tells which app comes to the front.
-@MainActor final class FrontAppObserver: NSObject {
+@MainActor final class FrontAppObserver: NSObject, FrontAppSource {
     private let changed: (FrontApp) -> Void
 
     init(changed: @escaping (FrontApp) -> Void) {

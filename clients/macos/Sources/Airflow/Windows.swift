@@ -6,20 +6,20 @@ import SwiftUI
     private let guide: Guide
     private let permissions: Permissions
     private let store: ProfileStore
+    private let record: WelcomeRecord
     private let welcome = ClientWindow(size: Design.welcome)
     private let settings = ClientWindow(size: Design.preferences)
     private var refresh: Task<Void, Never>?
-    private var frontApps: FrontAppObserver?
-    private lazy var welcomeReturn = WelcomeReturn(
-        isGivingPermissions: { [guide] in guide.practice.step == 0 },
+    private lazy var visit = WelcomeVisit(
+        guide: guide, record: record, permissions: permissions, watchFrontApp: { FrontAppObserver(changed: $0) },
         bringBack: { [weak self] in self?.bringWelcomeBack() })
-    var opening: (() -> Void)?
     var closed: (() -> Void)?
     var applyActivation: ((NSApplication.ActivationPolicy) -> Void)?
 
-    init(guide: Guide, access: any Access, store: ProfileStore) {
+    init(guide: Guide, access: any Access, store: ProfileStore, record: WelcomeRecord) {
         self.guide = guide
         self.store = store
+        self.record = record
         permissions = Permissions(guide: guide, access: access)
         super.init()
         welcome.delegate = self
@@ -29,14 +29,11 @@ import SwiftUI
         settings.delegate = self
         settings.title = guide.strings.text(.settings)
         settings.contentView = Self.hosted(Preferences(guide))
-        permissions.granted = { [weak self] in self?.welcomeReturn.granted($0) }
     }
 
     func showSetup() {
         if !guide.visible {
-            opening?()
-            guide.visible = true
-            watchFrontApp()
+            visit.begin()
             refresh = Task { [permissions] in await permissions.observe() }
         }
         present(welcome)
@@ -45,16 +42,8 @@ import SwiftUI
     func closeSetup() { welcome.close() }
 
     private func bringWelcomeBack() {
-        guard guide.visible else { return }
-
         if NSApp.isHidden { NSApp.unhideWithoutActivation() }
         bringForward(welcome)
-    }
-
-    private func watchFrontApp() {
-        let observer = FrontAppObserver { [weak self] in self?.welcomeReturn.activated($0) }
-        welcomeReturn.begin(over: observer.current)
-        frontApps = observer
     }
 
     /// The change of activation policy can leave the window behind, so it is ordered again at the end.
@@ -67,8 +56,7 @@ import SwiftUI
     func windowWillClose(_ notification: Notification) {
         if notification.object as? NSWindow === welcome {
             refresh?.cancel()
-            frontApps = nil
-            guide.visible = false
+            visit.end()
             closed?()
         }
         updateActivation(excluding: notification.object as? NSWindow)
