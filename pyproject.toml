@@ -1,6 +1,6 @@
 [project]
 name = "airflow"
-version = "0.2.0"
+version = "0.2.1"
 description = "Airflow: an open-source, multilingual voice agent that drives a Mac, with optional cloud planning"
 readme = "README.md"
 license = "Apache-2.0"
