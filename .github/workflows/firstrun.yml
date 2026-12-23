@@ -1,8 +1,8 @@
 name: firstrun
 
 # A real first run on a Mac that never had Airflow: it installs the disk image, answers what macOS
-# asks, lets the engine download and opens the app again with no connection. A commit is built with
-# the older SDK of macos-15, which adds checks at run time that a newer one leaves out.
+# asks, lets the engine download and opens the app again with no connection. A commit is built on the
+# same runner and with the same pinned Xcode as a release, to try the app that people receive.
 on:
   workflow_dispatch:
     inputs:
@@ -23,7 +23,7 @@ permissions:
 jobs:
   image:
     name: disk image
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 25
     env:
       RELEASE: ${{ inputs.release }}
@@ -46,6 +46,9 @@ jobs:
           enable-cache: true
           cache-dependency-glob: uv.lock
           python-version: "3.12"
+      - name: Choose the pinned Xcode and check its SDK
+        if: inputs.release == ''
+        run: python3 tools/packaging/toolchain.py --kind release
       - name: Build the disk image of this commit
         if: inputs.release == ''
         env:
