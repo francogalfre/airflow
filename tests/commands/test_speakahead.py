@@ -1,6 +1,7 @@
 import pytest
 
 from runtime.aheadplanner import AskedAhead
+from runtime.axtree import Element
 from runtime.errors import BrainError
 from runtime.intelligence.catalog import FAST, THINKING
 from runtime.live import LiveCommand, LiveReport
@@ -162,7 +163,20 @@ def test_a_single_clause_the_rules_leave_to_a_model_is_asked_ahead_too(monkeypat
     assert executor.ran == ["press #1"] and command.draft_used
 
 
-def test_as_shipped_nothing_is_asked_while_speaking(monkeypatch, request):
+def test_with_a_password_field_in_view_nothing_is_asked_before_the_sentence_ends(monkeypatch, request):
+    brain = PaidBrain(PRESS)
+    command, executor, _ = form_command(monkeypatch, request, brain)
+    field = Element(99, "AXTextField", "securefield", "Password", frame=[10.0, 500.0, 90.0, 30.0], secure=True)
+    command.pre_snap.elements.append(field)
+
+    command.update(TEXT, "en", quiet_ms=320)
+    assert command.drafter.calls == 0 and brain.requests == []
+
+    command.finish(TEXT, "en")
+    assert len(brain.requests) == 1 and executor.ran == ["press #1"]
+
+
+def test_switched_off_nothing_is_asked_while_speaking(monkeypatch, request):
     brain = PaidBrain(PRESS)
     command, _, _ = form_command(monkeypatch, request, brain, first_turn=False)
 

@@ -246,8 +246,8 @@ a vision-capable API or gateway planner, and an unchanged picture from the
 shared allowance; subscription CLI planners remain text-only, and no sight draft is made for a
 request that is a task or an activity. With `draft.first_turn` (on in `data/fast.yaml`) the first
 turn of a task is asked the same way, up to twice in a sentence: the partial transcript, the picture
-and what an ordinary first turn carries, never from a window whose read has sensitive content. The
-picture is sent unredacted. A
+and what an ordinary first turn carries, never from a window whose read has sensitive content or that
+shows a password field. The picture is sent unredacted. A
 draft request is an ordinary outbound request: cancelling, replacing or not using the command later
 does not retract what was already sent, and the final transcript can send another request. Secret
 masking is phrase-based, so it cannot cover a value spoken before you identify its type, including
