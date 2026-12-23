@@ -1,4 +1,5 @@
 @testable import AirflowSetup
+import Darwin
 import Foundation
 import Testing
 
@@ -55,6 +56,24 @@ extension Downloads {
 
         #expect(setup.allDone && Stub.requests.count == 1)
         #expect(try Data(contentsOf: root.appending(path: "models/main")) == body)
+    }
+
+    @Test func aSecondCopyWaitsForTheFirstToFinish() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let first = open(root.path, O_RDONLY | O_DIRECTORY)
+        #expect(flock(first, LOCK_EX | LOCK_NB) == 0)
+        let release = manifest(entry("models/main", body: body))
+        let setup = Setup(source: .folder(folder), root: root,
+                          configuration: Stub.serve(Response(body: release), Response(body: body)))
+        setup.lockPause = .milliseconds(1)
+
+        let run = setup.start()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(Stub.requests.isEmpty && !setup.requiredDone)
+
+        close(first)
+        await run?.value
+        #expect(setup.allDone)
     }
 
     private func wait(until isDone: () -> Bool) async {

@@ -28,6 +28,7 @@ import Observation
     private var received: Manifest?
     private var waiting: Task<Void, Never>?
     var recovery = Recovery()
+    var lockPause: Duration = .milliseconds(500)
     var capacity: (URL) throws -> Int64 = { root in
         let space = try root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
         guard let available = space.volumeAvailableCapacityForImportantUsage else { throw SetupIssue.storage }
@@ -113,6 +114,8 @@ import Observation
         do {
             try Task.checkCancellation()
             let origin = try setupSource()
+            let lock = try await FolderLock.take(installer.root, checkingEvery: lockPause)
+            defer { lock.release() }
             try await prepare(origin)
             try await install(required: true, using: origin)
             try saveManifest()
