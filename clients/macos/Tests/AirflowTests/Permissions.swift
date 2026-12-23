@@ -71,7 +71,7 @@ import Testing
 /// Every question and every reading is replaced, so nothing is asked on this Mac.
 @MainActor private func makeSystemAccess(_ steps: Steps, flags: FakeFlags, isListeningAnswered: Bool = false) -> SystemAccess {
     SystemAccess(
-        openSettings: { steps.taken.append($0.query ?? "") }, asked: AskedPermissions(flags: flags),
+        openSettings: { steps.taken.append(String($0.absoluteString.split(separator: "?").last ?? "")) }, asked: AskedPermissions(flags: flags),
         askForAccessibility: { steps.taken.append("asked") }, askForInputMonitoring: { steps.taken.append("asked") },
         askForScreenRecording: { steps.taken.append("asked") }, readAccessibility: { false },
         readInputMonitoring: { false }, readScreenRecording: { false },
