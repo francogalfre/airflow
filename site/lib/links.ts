@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { Lang } from "@/lib/copy";
 
 /** Where the site lives. */
@@ -28,4 +29,19 @@ const PATHS: Record<Lang, Record<Route, string>> = {
 /** Where a page of the site lives in one language. */
 export function pathOf(route: Route, lang: Lang): string {
   return PATHS[lang][route];
+}
+
+/** The full address of a page of the site in one language. */
+export function addressOf(route: Route, lang: Lang): string {
+  return `${SITE_URL}${pathOf(route, lang)}`;
+}
+
+/** Every language version of a page, with English for visitors of any other language. */
+export function languagesOf(route: Route): Record<Lang | "x-default", string> {
+  return { en: addressOf(route, "en"), es: addressOf(route, "es"), "x-default": addressOf(route, "en") };
+}
+
+/** The canonical address of a page and its translations, for the head of the page. */
+export function alternatesOf(route: Route, lang: Lang): NonNullable<Metadata["alternates"]> {
+  return { canonical: addressOf(route, lang), languages: languagesOf(route) };
 }
