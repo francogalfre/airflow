@@ -101,3 +101,14 @@ def test_a_question_of_macos_that_comes_before_settings_is_accepted() -> None:
     mac = FakeMac(asks_before_settings=True)
 
     assert Journey(mac, mac).run() == ()
+
+
+def test_a_reading_slower_than_its_wait_is_tried_once_more() -> None:
+    mac = FakeMac()
+    answers = [False, True]
+
+    def read_slowly() -> bool:
+        mac.wait(30)
+        return answers.pop(0)
+
+    assert Journey(mac, mac).waits_until(read_slowly, 5)

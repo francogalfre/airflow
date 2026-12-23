@@ -96,7 +96,7 @@ class Journey:
         """Press the switch, or write the permission when this Mac does not let the switch move."""
         self.require(lambda: self.screen.press(constants.SETTINGS_PROCESS, (constants.SETTINGS_SWITCH,)),
                      constants.OPENING_WAIT_IN_SECONDS, "System Settings did not list Airflow")
-        if self.waits_until(self.asks_for_password, constants.SHORT_WAIT_IN_SECONDS):
+        if self.waits_until(self.asks_for_password, constants.QUESTION_WAIT_IN_SECONDS):
             self.sign_change()
         self.capture("switch")
         if self.waits_until(lambda: self.accepts_reopening() or self.shows(permission.granted),
@@ -255,12 +255,13 @@ class Journey:
     def waits_until(self, is_true: Callable[[], bool], seconds: float) -> bool:
         """Ask again and again until something is true or the time is over."""
         end = self.machine.read_clock() + seconds
-        while not is_true():
-            if self.machine.read_clock() >= end:
+        while True:
+            is_last_time = self.machine.read_clock() >= end
+            if is_true():
+                return True
+            if is_last_time:
                 return False
             self.machine.wait(constants.POLL_IN_SECONDS)
-
-        return True
 
     def report(self, sentence: str) -> None:
         """Add a problem of the step in course."""
