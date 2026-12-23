@@ -103,6 +103,8 @@ struct SystemAccess: Access {
     private let guide: Guide
     private let access: any Access
     private var polling: Task<Void, Never>?
+    /// Told once for each reading in which something missing turned out allowed.
+    var granted: ((Set<GuidePermission>) -> Void)?
 
     init(guide: Guide, access: any Access) {
         self.guide = guide
@@ -130,7 +132,16 @@ struct SystemAccess: Access {
         }
     }
 
-    private func refresh() {
+    private var grantedPermissions: Set<GuidePermission> {
+        let states: [(GuidePermission, Bool)] = [
+            (.microphone, guide.microphone), (.accessibility, guide.accessibility),
+            (.inputMonitoring, guide.inputMonitoring), (.screenRecording, guide.screenRecording),
+        ]
+
+        return Set(states.filter(\.1).map(\.0))
+    }
+
+    func refresh() {
         let state = access.microphoneState
         let trusted = access.accessibility
         let listening = access.inputMonitoring
@@ -140,11 +151,14 @@ struct SystemAccess: Access {
             || guide.inputMonitoring != listening || guide.screenRecording != recording || guide.microphoneNeedsSettings != needsSettings
         guard changed else { return }
 
+        let before = grantedPermissions
         guide.microphone = state == .granted
         guide.accessibility = trusted
         guide.inputMonitoring = listening
         guide.screenRecording = recording
         guide.microphoneNeedsSettings = needsSettings
+        let added = grantedPermissions.subtracting(before)
+        if !added.isEmpty { granted?(added) }
         Task { [weak guide] in await guide?.refreshPermissions() }
     }
 }

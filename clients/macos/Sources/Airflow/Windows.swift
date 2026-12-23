@@ -9,6 +9,10 @@ import SwiftUI
     private let welcome = ClientWindow(size: Design.welcome)
     private let settings = ClientWindow(size: Design.preferences)
     private var refresh: Task<Void, Never>?
+    private var frontApps: FrontAppObserver?
+    private lazy var welcomeReturn = WelcomeReturn(
+        isGivingPermissions: { [guide] in guide.practice.step == 0 },
+        bringBack: { [weak self] in self?.bringWelcomeBack() })
     var closed: (() -> Void)?
     var applyActivation: ((NSApplication.ActivationPolicy) -> Void)?
 
@@ -24,23 +28,45 @@ import SwiftUI
         settings.delegate = self
         settings.title = guide.strings.text(.settings)
         settings.contentView = Self.hosted(Preferences(guide))
+        permissions.granted = { [weak self] in self?.welcomeReturn.granted($0) }
     }
 
     func showSetup() {
         if !guide.visible {
             guide.practice = Practice()
             guide.visible = true
+            watchFrontApp()
             refresh = Task { [permissions] in await permissions.observe() }
         }
-        welcome.makeKeyAndOrderFront(nil)
-        updateActivation()
+        present(welcome)
     }
 
     func closeSetup() { welcome.close() }
 
+    private func bringWelcomeBack() {
+        guard guide.visible else { return }
+
+        if NSApp.isHidden { NSApp.unhideWithoutActivation() }
+        bringForward(welcome)
+    }
+
+    private func watchFrontApp() {
+        let observer = FrontAppObserver { [weak self] in self?.welcomeReturn.activated($0) }
+        welcomeReturn.begin(over: observer.current)
+        frontApps = observer
+    }
+
+    /// The change of activation policy can leave the window behind, so it is ordered again at the end.
+    private func present(_ window: ClientWindow) {
+        window.makeKeyAndOrderFront(nil)
+        updateActivation()
+        bringForward(window)
+    }
+
     func windowWillClose(_ notification: Notification) {
         if notification.object as? NSWindow === welcome {
             refresh?.cancel()
+            frontApps = nil
             guide.visible = false
             closed?()
         }
@@ -68,8 +94,7 @@ import SwiftUI
             loadProfile()
             loadNotes()
         }
-        settings.makeKeyAndOrderFront(nil)
-        updateActivation()
+        present(settings)
     }
 
     private func isPresent(_ window: NSWindow) -> Bool {
@@ -130,6 +155,7 @@ private final class ClientWindow: NSWindow {
         isOpaque = false
         isMovableByWindowBackground = true
         hasShadow = true
+        collectionBehavior = .moveToActiveSpace
         center()
     }
 

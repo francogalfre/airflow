@@ -50,6 +50,24 @@ import Testing
     #expect(access.requests.isEmpty)
 }
 
+@MainActor @Test func somethingAllowedIsToldOnceAndNothingTakenAwayIs() {
+    let guide = makeGuide()
+    let access = FakeAccess()
+    access.microphoneState = .granted
+    let permissions = Permissions(guide: guide, access: access)
+    var told: [Set<GuidePermission>] = []
+    permissions.granted = { told.append($0) }
+
+    permissions.refresh()
+    access.accessibility = true
+    permissions.refresh()
+    permissions.refresh()
+    access.accessibility = false
+    permissions.refresh()
+
+    #expect(told == [[.accessibility]])
+}
+
 /// Every question and every reading is replaced, so nothing is asked on this Mac.
 @MainActor private func makeSystemAccess(_ steps: Steps, flags: FakeFlags, isListeningAnswered: Bool = false) -> SystemAccess {
     SystemAccess(
