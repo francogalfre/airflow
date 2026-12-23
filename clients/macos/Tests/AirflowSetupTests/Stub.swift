@@ -18,7 +18,9 @@ final class Stub: URLProtocol, @unchecked Sendable {
     static let server = OSAllocatedUnfairLock(initialState: Server())
     static var requests: [URLRequest] { server.withLock { $0.requests } }
 
-    static func serve(_ responses: Response...) -> URLSessionConfiguration {
+    static func serve(_ responses: Response...) -> URLSessionConfiguration { serve(responses) }
+
+    static func serve(_ responses: [Response]) -> URLSessionConfiguration {
         server.withLock { $0 = Server(responses: responses) }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [Stub.self]

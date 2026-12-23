@@ -23,7 +23,9 @@ struct Fetcher: Sendable {
         let part = destination.appendingPathExtension("part")
         let download = Download(item: item, part: part, source: item.source(beside: folder))
         let retries = 2
-        for attempt in 0...retries {
+        var attempt = 0
+        var received = download.received
+        while true {
             do {
                 try await download.receive(configuration, progress: progress)
                 try Task.checkCancellation()
@@ -31,8 +33,13 @@ struct Fetcher: Sendable {
                 return
             } catch {
                 try Task.checkCancellation()
+                if download.received > received {
+                    received = download.received
+                    attempt = 0
+                }
                 guard attempt < retries, transient(error) else { throw error }
-                try await Task.sleep(for: delay * (attempt + 1))
+                attempt += 1
+                try await Task.sleep(for: delay * attempt)
             }
         }
     }
@@ -53,6 +60,8 @@ private struct Download {
     let source: URL
     private var validator: URL { part.appendingPathExtension("validator") }
     private let files = FileManager.default
+    /// How much is on disk, zero before the first byte.
+    var received: Int64 { ((try? files.attributesOfItem(atPath: part.path))?[.size] as? Int64) ?? 0 }
 
     func receive(_ configuration: URLSessionConfiguration, progress: @Sendable (Phase) async -> Void) async throws {
         if !files.fileExists(atPath: part.path) { try Data().write(to: part, options: .withoutOverwriting) }

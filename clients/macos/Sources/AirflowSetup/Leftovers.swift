@@ -22,6 +22,16 @@ extension Installer {
 
         if UUID(uuidString: owner) != nil { return parts.count == 1 || parts[1] == "part" }
         guard owner.count == 64, owner.allSatisfy(\.isHexDigit) else { return false }
-        return parts.count == 1 || !resumable.contains(owner)
+        return !resumable.contains(owner)
+    }
+
+    /// Take a payload that was received whole, and not unpacked before a quit, as a download to go on with.
+    func keepReceived(_ item: Manifest.Item) throws {
+        let received = cache(item)
+        guard FileManager.default.fileExists(atPath: received.path) else { return }
+
+        let part = received.appendingPathExtension("part")
+        if FileManager.default.fileExists(atPath: part.path) { try FileManager.default.removeItem(at: part) }
+        try FileManager.default.moveItem(at: received, to: part)
     }
 }
