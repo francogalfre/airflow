@@ -32,7 +32,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="es" data-accent="neutral" suppressHydrationWarning>
       <head>
         <link rel="preload" href="/fonts/figtree.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
-        <link rel="preload" href="/fonts/eb-garamond.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/eb-garamond-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script dangerouslySetInnerHTML={{ __html: WAIT_FOR_BUILDER }} />
       </head>
       <body>{children}</body>
