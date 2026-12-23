@@ -575,7 +575,7 @@ class Router:
         sites = config()["sites"]
         if name in sites:
             compact = "".join(tok)
-            if not closed and any(k.startswith(name + " ") for k in sites):
+            if not closed and (name in config()["names_with_other_hosts"] or any(k.startswith(name + " ") for k in sites)):
                 return WAIT, None
             if compact in idx and sites.get(compact) == sites[name]:
                 return READY, _app_line(idx[compact])
@@ -961,8 +961,7 @@ class Router:
                     i, "control", BRAIN if closed else WAIT, None, said, control=requests[i],
                     recipe=self._command_lines(closing, bool(site or browser), last) if closing else ()))
                 continue
-            remembered = ""
-            follow, is_unplaced, is_on_player = 0, False, playback.is_play_site(site, _SITES)
+            remembered, follow, is_unplaced, is_on_player = "", 0, False, playback.is_play_site(site, _SITES)
             domain = _DOMAIN.search(after) if intent in ("open", "want") else None
             extra = self._clean(p, tok[vlen:]) if domain else []
             if domain and len(extra) > domain.group(1).count(".") + 1:
