@@ -132,6 +132,12 @@ import SwiftUI
                          quitTitle: guide.strings.text(.quit))
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        windows.appIsEnding()
+
+        return .terminateNow
+    }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         let target = resolveReopenTarget(isGuideOpen: guide.visible, isSettingsOpen: windows.isSettingsOpen,
                                          isGranted: guide.granted)

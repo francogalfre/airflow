@@ -108,3 +108,20 @@ private struct GivenAccess: Access {
     stay.visitSettings()
     #expect(stay.returns == 1)
 }
+
+/// macOS closes the windows of an app it quits to apply a permission; the person did not leave the guide.
+@MainActor @Test func aGuideThatMacOSInterruptsOpensAgainWhereItWas() {
+    let stay = Stay()
+    stay.visit.begin()
+    stay.guide.practice.move(2)
+    stay.visit.interrupt()
+    stay.visit.end()
+    var openings = 0
+
+    WelcomeRecord(flags: stay.flags).open(for: stay.guide) { openings += 1 }
+    stay.guide.practice = Practice()
+    WelcomeRecord(flags: stay.flags).begin(stay.guide)
+
+    #expect(openings == 1)
+    #expect(stay.guide.practice.step == 2)
+}
