@@ -13,6 +13,9 @@ export const RELEASES_URL = `${REPO_URL}/releases/latest`;
 /** Every benchmark run, with its cost and conditions. */
 export const NUMBERS_URL = `${REPO_URL}/blob/main/documentation/BENCHMARKS.md`;
 
+/** The license of the code, Apache 2.0. */
+export const LICENSE_URL = "https://www.apache.org/licenses/LICENSE-2.0";
+
 /** Who makes it, on X. */
 export const MAKER_URL = "https://x.com/galfrevn";
 
