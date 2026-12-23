@@ -31,12 +31,14 @@ import SwiftUI
         let source = Source(environment: CoreLocator.normalized(ProcessInfo.processInfo.environment),
                             bundled: bundled, bundledPayload: bundledPayload,
                             resources: Bundle.main.resourceURL, release: release)
+        let asked = AskedPermissions(flags: UserDefaults.standard)
+        asked.begin(afterEarlierVersion: FileManager.default.fileExists(atPath: root.path))
         let guide = Guide(setup: Setup(source: source, root: root), strings: strings)
         let login = LoginItemService()
         guide.loginItem = login
         guide.launchAtLogin = login.isEnabled
-        let windows = Windows(guide: guide, access: SystemAccess(openSettings: { NSWorkspace.shared.open($0) },
-                                                                asked: AskedPermissions(flags: UserDefaults.standard)),
+        let windows = Windows(guide: guide,
+                              access: SystemAccess(openSettings: { NSWorkspace.shared.open($0) }, asked: asked),
                               store: ProfileStore(file: CoreLocator.profile(FileManager.default.homeDirectoryForCurrentUser)))
         let delegate = Application(app: app, guide: guide, windows: windows)
         app.setActivationPolicy(.accessory)

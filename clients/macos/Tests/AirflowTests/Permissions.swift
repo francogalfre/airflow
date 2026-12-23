@@ -124,6 +124,28 @@ import Testing
     #expect(steps.taken == ["asked", "Privacy_ScreenCapture"])
 }
 
+@MainActor @Test func screenRecordingOpensItsSwitchAtOnceAfterAnEarlierVersion() {
+    let steps = Steps()
+    let flags = FakeFlags()
+    AskedPermissions(flags: flags).begin(afterEarlierVersion: true)
+
+    makeSystemAccess(steps, flags: flags).openScreenRecording()
+
+    #expect(steps.taken == ["asked", "Privacy_ScreenCapture"])
+}
+
+/// The second launch finds what the first one left on disk, which is not an earlier version.
+@MainActor @Test func screenRecordingAsksFirstOnANewInstallation() {
+    let steps = Steps()
+    let flags = FakeFlags()
+    AskedPermissions(flags: flags).begin(afterEarlierVersion: false)
+    AskedPermissions(flags: flags).begin(afterEarlierVersion: true)
+
+    makeSystemAccess(steps, flags: flags).openScreenRecording()
+
+    #expect(steps.taken == ["asked"])
+}
+
 @MainActor @Test func screenRecordingIsReadWithoutWaitingForTheCore() {
     let guide = makeGuide()
     let access = FakeAccess()
