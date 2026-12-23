@@ -34,6 +34,7 @@ import AirflowUI
     func interrupt() {
         isInterrupted = true
         frontApps = nil
+        guide.keepProgress = nil
     }
 
     func end() {
