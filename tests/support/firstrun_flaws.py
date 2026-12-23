@@ -38,6 +38,24 @@ class LosesWindowWithSettings(FakeMac):
         return super().has_window() and not self.is_window_lost
 
 
+@dataclass
+class AnswersSecondPress(FakeMac):
+    """The first press of Input Monitoring shows nothing, as when macOS has already answered."""
+
+    presses: int = 0
+    silent_presses: int = 1
+
+    def press_in_window(self, names: tuple[str, ...]) -> None:
+        self.presses += "permission.inputMonitoring.allow" in names
+        if "permission.inputMonitoring.allow" not in names or self.presses > self.silent_presses:
+            super().press_in_window(names)
+
+
+class IsNotListed(FakeMac):
+    def press_in_settings(self, names: tuple[str, ...]) -> bool:
+        return names != (constants.SETTINGS_SWITCH,) and super().press_in_settings(names)
+
+
 class IgnoresQuit(FakeMac):
     def quit_app(self) -> None:
         """Stay open."""

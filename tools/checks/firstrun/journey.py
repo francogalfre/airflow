@@ -92,11 +92,19 @@ class Journey(Following):
         if self.shows(permission.granted):
             return False
 
-        self.press(permission.button)
-        self.require(lambda: self.opens_settings() or self.shows(permission.granted),
-                     constants.ANSWER_WAIT_IN_SECONDS, "System Settings did not open")
+        if not self.gets_answer(permission):
+            self.notes.append(f"{self.step}: the first press of the button showed nothing")
+            if not self.gets_answer(permission):
+                raise JourneyEnded("System Settings did not open")
 
         return not self.shows(permission.granted)
+
+    def gets_answer(self, permission: Permission) -> bool:
+        """Press the button of a permission and tell whether System Settings opened or macOS gave it."""
+        self.press(permission.button)
+
+        return self.waits_until(lambda: self.opens_settings() or self.shows(permission.granted),
+                                constants.ANSWER_WAIT_IN_SECONDS)
 
     def opens_settings(self) -> bool:
         """Accept the question that leads to System Settings when macOS shows it, and tell whether they are open."""
@@ -118,8 +126,10 @@ class Journey(Following):
 
     def moves_switch(self, permission: Permission) -> bool:
         """Press the switch once, sign when asked, and tell whether the app got the permission."""
-        self.require(lambda: self.screen.press(constants.SETTINGS_PROCESS, (constants.SETTINGS_SWITCH,)),
-                     constants.OPENING_WAIT_IN_SECONDS, "System Settings did not list Airflow")
+        if not self.waits_until(lambda: self.screen.press(constants.SETTINGS_PROCESS, (constants.SETTINGS_SWITCH,)),
+                                constants.OPENING_WAIT_IN_SECONDS):
+            self.report("System Settings did not list Airflow")
+            return False
         if self.waits_until(self.asks_for_password, constants.QUESTION_WAIT_IN_SECONDS):
             self.sign_change()
         self.capture("switch")

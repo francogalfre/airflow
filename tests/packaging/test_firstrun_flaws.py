@@ -34,6 +34,7 @@ def test_a_window_that_does_not_return_after_settings_close_is_reported_at_every
      Finding("core", "Airflow did not quit when it was asked to")),
     (flaws.HasBrokenNetworkCommand(),
      Finding("no-network", "the check itself failed: CommandFailed: sudo sed failed: ")),
+    (flaws.AnswersSecondPress(silent_presses=2), Finding("input-monitoring", "System Settings did not open")),
     (flaws.HasNoEngine(), Finding("engine", "the engine was not downloaded and started")),
     (flaws.HasNoCoreWithoutNetwork(), Finding("no-network", "the core did not start without a connection")),
     (flaws.ClosesDuringDownload(), Finding("engine", CLOSED)),
@@ -44,6 +45,23 @@ def test_a_window_that_does_not_return_after_settings_close_is_reported_at_every
 ], ids=lambda value: type(value).__name__ if isinstance(value, FakeMac) else "")
 def test_each_flaw_is_told_with_its_own_sentence(mac: FakeMac, finding: Finding) -> None:
     assert Journey(mac, mac).run() == (finding,)
+
+
+def test_a_button_that_needs_a_second_press_is_noted() -> None:
+    mac = flaws.AnswersSecondPress()
+    journey = Journey(mac, mac)
+
+    assert journey.run() == ()
+    assert journey.notes == ["input-monitoring: the first press of the button showed nothing"]
+
+
+def test_an_app_that_settings_do_not_list_is_reported_and_the_run_goes_on() -> None:
+    mac = flaws.IsNotListed()
+
+    findings = Journey(mac, mac).run()
+
+    assert findings == tuple(Finding(permission.name, "System Settings did not list Airflow")
+                             for permission in SETTINGS_PERMISSIONS)
 
 
 def test_a_copy_that_takes_long_to_quit_is_not_taken_for_the_new_one() -> None:
