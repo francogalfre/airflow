@@ -50,20 +50,60 @@ import Testing
     #expect(access.requests.isEmpty)
 }
 
-@MainActor @Test func screenRecordingIsAskedForSoTheOpenedPaneListsTheApp() {
-    var steps: [String] = []
-    let access = SystemAccess(
-        openSettings: { steps.append($0.absoluteString) },
-        askForScreenRecording: {
-            steps.append("asked")
-            return false
-        })
+/// Every question and every reading is replaced, so nothing is asked on this Mac.
+@MainActor private func makeSystemAccess(_ steps: Steps, flags: FakeFlags, isListeningAnswered: Bool = false) -> SystemAccess {
+    SystemAccess(
+        openSettings: { steps.taken.append($0.query ?? "") }, asked: AskedPermissions(flags: flags),
+        askForAccessibility: { steps.taken.append("asked") }, askForInputMonitoring: { steps.taken.append("asked") },
+        askForScreenRecording: { steps.taken.append("asked") }, readAccessibility: { false },
+        readInputMonitoring: { false }, readScreenRecording: { false },
+        isInputMonitoringAnswered: { isListeningAnswered })
+}
 
-    access.openScreenRecording()
+@MainActor private final class Steps {
+    var taken: [String] = []
+}
 
-    #expect(steps == [
-        "asked", "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
-    ])
+@MainActor @Test func accessibilityShowsOneThingAtATime() {
+    let steps = Steps()
+    let access = makeSystemAccess(steps, flags: FakeFlags())
+
+    access.requestAccessibility()
+    #expect(steps.taken == ["asked"])
+
+    access.requestAccessibility()
+    #expect(steps.taken == ["asked", "Privacy_Accessibility"])
+}
+
+@MainActor @Test func inputMonitoringShowsOneThingAtATime() {
+    let steps = Steps()
+    let access = makeSystemAccess(steps, flags: FakeFlags())
+
+    access.requestInputMonitoring()
+    #expect(steps.taken == ["asked"])
+
+    access.requestInputMonitoring()
+    #expect(steps.taken == ["asked", "Privacy_ListenEvent"])
+}
+
+@MainActor @Test func inputMonitoringAnsweredBeforeThisLaunchOpensItsSwitch() {
+    let steps = Steps()
+
+    makeSystemAccess(steps, flags: FakeFlags(), isListeningAnswered: true).requestInputMonitoring()
+
+    #expect(steps.taken == ["Privacy_ListenEvent"])
+}
+
+@MainActor @Test func screenRecordingOpensItsSwitchOnceTheQuestionWasShownByAnyLaunch() {
+    let steps = Steps()
+    let flags = FakeFlags()
+
+    makeSystemAccess(steps, flags: flags).openScreenRecording()
+    #expect(steps.taken == ["asked"])
+
+    steps.taken = []
+    makeSystemAccess(steps, flags: flags).openScreenRecording()
+    #expect(steps.taken == ["asked", "Privacy_ScreenCapture"])
 }
 
 @MainActor @Test func screenRecordingIsReadWithoutWaitingForTheCore() {
@@ -101,7 +141,7 @@ import Testing
     let original = method_setImplementation(method, imp_implementationWithBlock(answerLater))
     defer { method_setImplementation(method, original) }
 
-    SystemAccess(openSettings: { _ in }, readMicrophone: { .notAsked }).requestMicrophone()
+    SystemAccess(openSettings: { _ in }, asked: AskedPermissions(flags: FakeFlags()), readMicrophone: { .notAsked }).requestMicrophone()
 
     for await _ in answered.stream {}
 }

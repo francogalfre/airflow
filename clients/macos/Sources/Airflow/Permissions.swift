@@ -1,6 +1,7 @@
 import AVFoundation
 import ApplicationServices
 import CoreGraphics
+import IOKit.hid
 import AirflowUI
 import SwiftUI
 
@@ -20,12 +21,23 @@ private let accessibilityPromptKey = "AXTrustedCheckOptionPrompt"
 
 struct SystemAccess: Access {
     let openSettings: (URL) -> Void
-    var askForScreenRecording: () -> Bool = CGRequestScreenCaptureAccess
+    let asked: AskedPermissions
+    var askForAccessibility: () -> Void = {
+        _ = AXIsProcessTrustedWithOptions([accessibilityPromptKey: true] as CFDictionary)
+    }
+    var askForInputMonitoring: () -> Void = { _ = CGRequestListenEventAccess() }
+    var askForScreenRecording: () -> Void = { _ = CGRequestScreenCaptureAccess() }
+    var readAccessibility: () -> Bool = AXIsProcessTrusted
+    var readInputMonitoring: () -> Bool = CGPreflightListenEventAccess
+    var readScreenRecording: () -> Bool = CGPreflightScreenCaptureAccess
+    var isInputMonitoringAnswered: () -> Bool = {
+        IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) != kIOHIDAccessTypeUnknown
+    }
     var readMicrophone: () -> MicrophoneState = { Self.state(of: AVCaptureDevice.authorizationStatus(for: .audio)) }
     var microphoneState: MicrophoneState { readMicrophone() }
-    var accessibility: Bool { AXIsProcessTrusted() }
-    var inputMonitoring: Bool { CGPreflightListenEventAccess() }
-    var screenRecording: Bool { CGPreflightScreenCaptureAccess() }
+    var accessibility: Bool { readAccessibility() }
+    var inputMonitoring: Bool { readInputMonitoring() }
+    var screenRecording: Bool { readScreenRecording() }
 
     func requestMicrophone() {
         switch microphoneAction(for: microphoneState) {
@@ -39,22 +51,38 @@ struct SystemAccess: Access {
         }
     }
 
+    /// macOS shows this question every time, so a second request in the same run goes to the switch.
     func requestAccessibility() {
-        guard accessibilityAction(trusted: accessibility) == .prompt else { return }
-        let prompt = [accessibilityPromptKey: true] as CFDictionary
-        _ = AXIsProcessTrustedWithOptions(prompt)
-        if !accessibility { openPane("Accessibility") }
+        let action = switchAction(granted: accessibility, asked: asked.isAskedNow(.accessibility))
+        perform(action, for: .accessibility, pane: "Accessibility", ask: askForAccessibility)
     }
 
+    /// macOS shows this question only once, and tells whether it was answered.
     func requestInputMonitoring() {
-        guard inputMonitoringAction(granted: inputMonitoring) == .askSystem else { return }
-        _ = CGRequestListenEventAccess()
-        if !inputMonitoring { openPane("ListenEvent") }
+        let wasAsked = asked.isAskedNow(.inputMonitoring) || isInputMonitoringAnswered()
+        let action = switchAction(granted: inputMonitoring, asked: wasAsked)
+        perform(action, for: .inputMonitoring, pane: "ListenEvent", ask: askForInputMonitoring)
     }
 
+    /// macOS shows this question only once and does not tell whether it did. Asking again shows nothing, and lists the
+    /// app again if its entry was removed.
     func openScreenRecording() {
-        _ = askForScreenRecording()
-        openPane("ScreenCapture")
+        let wasAsked = screenRecording || asked.isAskedEver(.screenRecording)
+        if wasAsked { askForScreenRecording() }
+        let action = switchAction(granted: false, asked: wasAsked)
+        perform(action, for: .screenRecording, pane: "ScreenCapture", ask: askForScreenRecording)
+    }
+
+    private func perform(_ action: PermissionAction, for permission: SwitchedPermission, pane: String, ask: () -> Void) {
+        switch action {
+        case .askSystem:
+            asked.remember(permission)
+            ask()
+        case .openSettings:
+            openPane(pane)
+        case .nothing:
+            break
+        }
     }
 
     private static func state(of status: AVAuthorizationStatus) -> MicrophoneState {

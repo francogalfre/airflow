@@ -12,19 +12,14 @@ func theMicrophoneAsksTheSystemOnlyBeforeTheFirstDecision(
 }
 
 @Test(arguments: [
-    (true, TrustAction.nothing),
-    (false, TrustAction.prompt),
+    (false, false, PermissionAction.askSystem),
+    (false, true, PermissionAction.openSettings),
+    (true, false, PermissionAction.nothing),
+    (true, true, PermissionAction.nothing),
 ])
-func accessibilityAsksTheSystemWhileTheAppIsNotTrusted(_ trusted: Bool, _ expected: TrustAction) {
-    #expect(accessibilityAction(trusted: trusted) == expected)
-}
-
-@Test(arguments: [
-    (false, PermissionAction.askSystem),
-    (true, PermissionAction.nothing),
-])
-func inputMonitoringAsksTheSystemOnlyWhenNotGranted(_ granted: Bool, _ expected: PermissionAction) {
-    #expect(inputMonitoringAction(granted: granted) == expected)
+func aSwitchedPermissionAsksOnceAndThenOpensItsSwitch(
+    _ granted: Bool, _ asked: Bool, _ expected: PermissionAction) {
+    #expect(switchAction(granted: granted, asked: asked) == expected)
 }
 
 @Test(arguments: [

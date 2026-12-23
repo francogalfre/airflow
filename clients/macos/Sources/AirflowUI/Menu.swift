@@ -72,14 +72,6 @@ public enum PermissionAction: Equatable, Sendable {
     case nothing
 }
 
-/// The next step towards Accessibility trust.
-public enum TrustAction: Equatable, Sendable {
-    /// Show the system prompt, which also lists the app, then open its switch.
-    case prompt
-    /// Nothing is missing.
-    case nothing
-}
-
 /// What the microphone authorization state calls for.
 public func microphoneAction(for state: MicrophoneState) -> PermissionAction {
     switch state {
@@ -89,14 +81,12 @@ public func microphoneAction(for state: MicrophoneState) -> PermissionAction {
     }
 }
 
-/// What the Input Monitoring state calls for.
-public func inputMonitoringAction(granted: Bool) -> PermissionAction {
-    granted ? .nothing : .askSystem
-}
+/// What a permission given from a switch calls for. The question lists the app and has a button to the switch, so
+/// System Settings is opened from here only once the question was shown.
+public func switchAction(granted: Bool, asked: Bool) -> PermissionAction {
+    if granted { return .nothing }
 
-/// What the Accessibility trust state calls for.
-public func accessibilityAction(trusted: Bool) -> TrustAction {
-    trusted ? .nothing : .prompt
+    return asked ? .openSettings : .askSystem
 }
 
 /// One permission the guide can ask for, as its row shows it.

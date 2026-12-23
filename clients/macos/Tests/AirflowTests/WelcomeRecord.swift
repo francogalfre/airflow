@@ -5,13 +5,6 @@ import Testing
 
 @testable import Airflow
 
-private final class FakeFlags: FlagStore {
-    private var flags: [String: Bool] = [:]
-
-    func bool(forKey key: String) -> Bool { flags[key] ?? false }
-    func set(_ isOn: Bool, forKey key: String) { flags[key] = isOn }
-}
-
 @MainActor private func makeGrantedGuide() -> Guide {
     let guide = Guide(setup: Setup(source: .development, root: URL(filePath: "/unused")), strings: Strings(language: "en"))
     guide.microphone = true

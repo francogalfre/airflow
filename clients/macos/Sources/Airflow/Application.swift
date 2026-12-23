@@ -35,7 +35,8 @@ import SwiftUI
         let login = LoginItemService()
         guide.loginItem = login
         guide.launchAtLogin = login.isEnabled
-        let windows = Windows(guide: guide, access: SystemAccess(openSettings: { NSWorkspace.shared.open($0) }),
+        let windows = Windows(guide: guide, access: SystemAccess(openSettings: { NSWorkspace.shared.open($0) },
+                                                                asked: AskedPermissions(flags: UserDefaults.standard)),
                               store: ProfileStore(file: CoreLocator.profile(FileManager.default.homeDirectoryForCurrentUser)))
         let delegate = Application(app: app, guide: guide, windows: windows)
         app.setActivationPolicy(.accessory)
