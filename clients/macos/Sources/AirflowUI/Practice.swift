@@ -1,12 +1,27 @@
 import Foundation
 
 /// What the person answered in the direct-action example.
-package enum MailAnswer: Sendable {
+package enum MailAnswer: String, Codable, Sendable {
     case trySend
     case skip
 }
 
+/// What is kept of the guide between two launches.
+package struct PracticeProgress: Codable, Equatable, Sendable {
+    package var step: Int
+    package var completed: Set<Int>
+    package var mailAnswer: MailAnswer?
+
+    package init(step: Int, completed: Set<Int>, mailAnswer: MailAnswer? = nil) {
+        self.step = step
+        self.completed = completed
+        self.mailAnswer = mailAnswer
+    }
+}
+
 package struct Practice {
+    private static let steps = 0...5
+
     package var step = 0
     package var completed: Set<Int> = [5]
     package var started: Set<Int> = []
@@ -14,7 +29,18 @@ package struct Practice {
     private var pressed: ContinuousClock.Instant?
     private var escape: ContinuousClock.Instant?
     var holding: Bool { pressed != nil }
+    package var progress: PracticeProgress {
+        PracticeProgress(step: step, completed: completed, mailAnswer: mailAnswer)
+    }
+
     package init() {}
+
+    /// Continue from kept progress, which may name steps this version does not have.
+    package init(_ progress: PracticeProgress) {
+        step = Self.clamped(progress.step)
+        completed.formUnion(progress.completed.intersection(Self.steps))
+        mailAnswer = progress.mailAnswer
+    }
 
     package mutating func hold(_ down: Bool, at now: ContinuousClock.Instant = .now) {
         guard step == 1 || step == 2 else { return }
@@ -45,6 +71,10 @@ package struct Practice {
         pressed = nil
         escape = nil
         started.removeAll()
-        step = min(5, max(0, step + offset))
+        step = Self.clamped(step + offset)
+    }
+
+    private static func clamped(_ step: Int) -> Int {
+        min(steps.upperBound, max(steps.lowerBound, step))
     }
 }

@@ -94,3 +94,13 @@ func aCoreThatCouldNotStartIsLost(_ failure: Strings.Label) {
 
     #expect(guide.isCoreLost)
 }
+
+@Test @MainActor func theGuideWaitsOnlyForACoreThatCanStillStop() throws {
+    let guide = try GuideSamples.running()
+    guide.status.apply(.state(.idle))
+    #expect(guide.isCoreRunning)
+
+    guide.failure = .disconnected
+
+    #expect(!guide.isCoreRunning)
+}

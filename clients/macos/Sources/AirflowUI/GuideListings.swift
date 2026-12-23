@@ -5,6 +5,9 @@ extension Guide {
         status.issue != nil || (status.state == .stopped && !status.isReady)
     }
 
+    /// Whether the core answers and is doing something, so it has to stop before the guide opens.
+    package var isCoreRunning: Bool { status.isReady && status.state != .stopped && !isCoreLost }
+
     /// Model ids the core reported for one vendor, hidden while a fresh listing is pending.
     package func models(for vendor: String) -> [String] {
         guard !listingModels.contains(vendor), !isCoreDisconnected else { return [] }

@@ -61,7 +61,10 @@ import SwiftUI
             self?.app.activate()
         }
         layer.connect = { [weak self] in self?.guide.openProviders() }
+        guide.keepProgress = { [welcome] in welcome.keep($0) }
+        windows.opening = { [welcome, guide] in welcome.begin(guide) }
         guide.finish = { [weak self] in
+            self?.welcome.finish()
             self?.shouldStart = true
             self?.windows.closeSetup()
         }
@@ -129,8 +132,14 @@ import SwiftUI
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        windows.reopen()
-        return true
+        let target = resolveReopenTarget(isGuideOpen: guide.visible, isSettingsOpen: windows.isSettingsOpen,
+                                         isGuideUnfinished: welcome.isUnfinished, isGranted: guide.granted)
+        switch target {
+        case .guide: showSetup()
+        case .settings: guide.showSettings?()
+        }
+
+        return false
     }
 
     @objc private func showAbout() {
@@ -197,7 +206,7 @@ import SwiftUI
 
     private func showSetup() {
         popover.performClose(nil)
-        if guide.status.isReady && guide.status.state != .stopped {
+        if !guide.visible && guide.isCoreRunning {
             opening = true
             shouldStart = true
             Task { await session?.stop() }
@@ -229,7 +238,7 @@ import SwiftUI
             await guide.update(status, session: session)
             progress()
             layer.display(status, strings: guide.strings, session: session)
-            if opening && status.state == .stopped { showSetup() }
+            if opening && !guide.isCoreRunning { showSetup() }
             startIfRequested()
         }
     }

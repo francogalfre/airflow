@@ -13,6 +13,7 @@ import SwiftUI
     private lazy var welcomeReturn = WelcomeReturn(
         isGivingPermissions: { [guide] in guide.practice.step == 0 },
         bringBack: { [weak self] in self?.bringWelcomeBack() })
+    var opening: (() -> Void)?
     var closed: (() -> Void)?
     var applyActivation: ((NSApplication.ActivationPolicy) -> Void)?
 
@@ -33,7 +34,7 @@ import SwiftUI
 
     func showSetup() {
         if !guide.visible {
-            guide.practice = Practice()
+            opening?()
             guide.visible = true
             watchFrontApp()
             refresh = Task { [permissions] in await permissions.observe() }
@@ -81,14 +82,6 @@ import SwiftUI
         updateActivation()
     }
 
-    func reopen() {
-        for window in [welcome, settings] where isPresent(window) {
-            window.deminiaturize(nil)
-            window.makeKeyAndOrderFront(nil)
-            return
-        }
-    }
-
     func showSettings() {
         if !settings.isVisible {
             loadProfile()
@@ -96,6 +89,8 @@ import SwiftUI
         }
         present(settings)
     }
+
+    var isSettingsOpen: Bool { isPresent(settings) }
 
     private func isPresent(_ window: NSWindow) -> Bool {
         window.isVisible || window.isMiniaturized
@@ -155,6 +150,7 @@ private final class ClientWindow: NSWindow {
         isOpaque = false
         isMovableByWindowBackground = true
         hasShadow = true
+        isRestorable = false
         collectionBehavior = .moveToActiveSpace
         center()
     }

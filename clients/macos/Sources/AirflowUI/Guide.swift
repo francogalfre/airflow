@@ -8,7 +8,10 @@ import Observation
     public let strings: Strings
     public var visible = false
     package var status = CoreStatus()
-    package var practice = Practice()
+    package var practice = Practice() {
+        didSet { if practice.progress != oldValue.progress { keepProgress?(practice.progress) } }
+    }
+    package var keepProgress: ((PracticeProgress) -> Void)?
     package var microphone = false
     package var microphoneNeedsSettings = false
     package var accessibility = false
