@@ -533,10 +533,10 @@ def _probe(backend, kid) -> dict | None:
 
 
 def _read_below_the_fold() -> None:
-    """Make the vendored reader use the walk above. Its file stays as it was published; only
-    the function its `window()` calls is replaced, once, here."""
+    """Make the vendored reader, whose file stays as published, use the walk above and the quick read of addresses."""
     from vendor.opendive.mac import ax as AX
-    AX.walk_window = _walk_window
+    from .host import addresses
+    AX.walk_window, AX.plain = _walk_window, addresses.plain
 
 
 def safety_rules(platform: str | None = None) -> dict:
