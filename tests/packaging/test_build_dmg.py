@@ -209,7 +209,7 @@ def test_the_dry_run_prints_every_command_and_creates_no_image(tmp_path, monkeyp
     output = capsys.readouterr().out
     assert code == 0 and "dmgbuild" in output
     assert "codesign --force --sign - " in output and "--options runtime" not in output      # signed for this Mac only
-    assert "Airflow-0.2.0.dmg" in output
+    assert f"Airflow-{build_dmg.release_version()}.dmg" in output
     assert not list(tmp_path.glob("*.dmg"))
 
 

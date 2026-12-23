@@ -228,9 +228,10 @@ def test_the_draft_job_requires_every_release_gate() -> None:
 
 
 def test_release_commands_only_create_draft_releases() -> None:
-    """Every gh release command creates a draft at an explicit target and is the draft job's."""
+    """Every gh release command that writes creates a draft at an explicit target and is the draft job's."""
 
-    release_commands = [command for path in DOCUMENTS for command in _release_commands_in(path)]
+    release_commands = [command for path in DOCUMENTS for command in _release_commands_in(path)
+                        if command[2].group("verb") != "download"]
 
     assert release_commands
     for path_name, job_name, command in release_commands:

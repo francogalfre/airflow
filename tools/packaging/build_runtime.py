@@ -17,7 +17,7 @@ from packaging.utils import canonicalize_name
 from tools.packaging import birthplace, macho, pruning
 from tools.packaging.archives import build_archive, digest_and_size
 from tools.packaging.interpreter import python_executable
-from tools.packaging.release import PACKAGING, ROOT, RUNTIME_EXCLUDES
+from tools.packaging.release import PACKAGING, ROOT, RUNTIME_EXCLUDES, lock_without_own_version
 
 PRODUCT_IMPORTS = ("mlx_lm", "parakeet_mlx", "mlx_whisper", "mlx_audio", "tokenizers", "numpy", "sounddevice",
                    "soundfile", "httpx", "yaml", "PIL", "objc", "Quartz", "AppKit", "ApplicationServices", "Vision")
@@ -67,7 +67,7 @@ def runtime_key(python_version: str, excluded: Sequence[str],
     different runtime.
     """
     ingredients = [
-        read_text(os.path.join(ROOT, LOCK_FILE)),
+        lock_without_own_version(read_text(os.path.join(ROOT, LOCK_FILE))),
         python_version,
         interpreter_fingerprint,
         uv_version,
