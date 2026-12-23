@@ -56,16 +56,19 @@ public struct Manifest: Codable, Sendable {
         public let url: String
         public let sha256: String
         public let bytes: Int64
+        /// What the item takes once it is unpacked, when the release says it.
+        public let unpackedBytes: Int64?
         public let unpackTo: String
         public let required: Bool
         public let title: [String: String]
 
         enum CodingKeys: String, CodingKey {
-            case id, kind, url, sha256, bytes, required, title, unpackTo = "unpack_to"
+            case id, kind, url, sha256, bytes, required, title, unpackTo = "unpack_to",
+                 unpackedBytes = "unpacked_bytes"
         }
 
         fileprivate var valid: Bool {
-            !id.isEmpty && bytes >= 0 && sha256.count == 64 && sha256.allSatisfy(\.isHexDigit) &&
+            !id.isEmpty && bytes >= 0 && (unpackedBytes ?? 0) >= 0 && sha256.count == 64 && sha256.allSatisfy(\.isHexDigit) &&
             ["es", "en"].allSatisfy { title[$0]?.isEmpty == false } &&
             (Self.relative(url) || Self.absolute(url) != nil) && Self.relative(unpackTo) &&
             (unpackTo.hasPrefix("models/") || (Self.engine.contains(unpackTo) && kind == .archive && required))

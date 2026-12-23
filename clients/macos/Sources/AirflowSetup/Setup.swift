@@ -248,7 +248,7 @@ import Observation
 
     private func preflightBytes(_ transfer: Transfer) -> Int64 {
         let compressed = remainingBytes(transfer)
-        guard hasBundledPayload, let uncompressed = payloadSizes[transfer.item.unpackTo] else {
+        guard let uncompressed = transfer.item.unpackedBytes ?? payloadSizes[transfer.item.unpackTo] else {
             return compressed
         }
 

@@ -76,6 +76,18 @@ extension Downloads {
         #expect(setup.allDone)
     }
 
+    @Test func theSpaceToUnpackIsAskedForBeforeDownloading() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let plain = entry("models/main", body: body)
+        let release = manifest(plain.replacingOccurrences(of: "\"required\"", with: "\"unpacked_bytes\":10,\"required\""))
+        let setup = Setup(source: .folder(folder), root: root, configuration: Stub.serve(Response(body: release)))
+        setup.capacity = { _ in 15 }
+
+        await setup.start()?.value
+
+        #expect(setup.failure == .space(1) && Stub.requests.count == 1)
+    }
+
     private func wait(until isDone: () -> Bool) async {
         for _ in 0..<500 where !isDone() { try? await Task.sleep(for: .milliseconds(10)) }
     }
