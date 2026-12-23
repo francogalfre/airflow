@@ -44,6 +44,19 @@ extension Downloads {
         #expect(setup.failure == .http(404) && Stub.requests.count == 1)
     }
 
+    @Test func aPayloadReceivedWholeIsNotDownloadedAgain() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let release = manifest(entry("models/main", body: body))
+        let items = try JSONDecoder().decode(Manifest.self, from: release).items
+        try body.write(to: Installer(root: root).cache(items[0]))
+        let setup = Setup(source: .folder(folder), root: root, configuration: Stub.serve(Response(body: release)))
+
+        await setup.start()?.value
+
+        #expect(setup.allDone && Stub.requests.count == 1)
+        #expect(try Data(contentsOf: root.appending(path: "models/main")) == body)
+    }
+
     private func wait(until isDone: () -> Bool) async {
         for _ in 0..<500 where !isDone() { try? await Task.sleep(for: .milliseconds(10)) }
     }
