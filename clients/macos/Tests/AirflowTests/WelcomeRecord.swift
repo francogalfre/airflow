@@ -71,7 +71,7 @@ import Testing
     #expect(launch(flags) != nil)
 }
 
-@MainActor @Test func aGuideClosedHalfWayStaysUnfinishedAndContinues() throws {
+@MainActor @Test func aGuideClosedHalfWayContinuesWhenItIsOpenedAgain() throws {
     let flags = FakeFlags()
     let record = WelcomeRecord(flags: flags)
     let guide = try #require(launch(flags))
@@ -79,7 +79,6 @@ import Testing
     record.close()
 
     #expect(launch(flags) == nil)
-    #expect(record.isUnfinished)
 
     let continued = makeGrantedGuide()
     record.begin(continued)
@@ -99,23 +98,18 @@ import Testing
     #expect(reopened.practice.completed.contains(1))
 }
 
-@MainActor @Test func aFinishedGuideForgetsItsStep() throws {
+@MainActor @Test func aGuideClosedOnItsLastStepStartsAgainTheNextTime() throws {
     let flags = FakeFlags()
     let record = WelcomeRecord(flags: flags)
     let guide = try #require(launch(flags))
     guide.practice.move(5)
-    record.finish()
     record.close()
 
-    #expect(!record.isUnfinished)
     #expect(launch(flags) == nil)
 
     let tour = makeGrantedGuide()
     record.begin(tour)
     #expect(tour.practice.step == 0)
-    tour.practice.move(2)
-    record.close()
-    #expect(!record.isUnfinished)
 }
 
 @MainActor @Test func unreadableProgressStartsTheGuideFromTheBeginning() {

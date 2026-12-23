@@ -9,11 +9,11 @@ enum ReopenTarget {
     case guide, settings
 }
 
-/// A window already open comes back as it is; opening the guide over the settings would stop the core.
-func resolveReopenTarget(isGuideOpen: Bool, isSettingsOpen: Bool, isGuideUnfinished: Bool,
-                         isGranted: Bool) -> ReopenTarget {
+/// A window already open comes back as it is. Opening the guide stops the core, so it only opens by itself while the
+/// core cannot work without a permission.
+func resolveReopenTarget(isGuideOpen: Bool, isSettingsOpen: Bool, isGranted: Bool) -> ReopenTarget {
     if isGuideOpen { return .guide }
     if isSettingsOpen { return .settings }
 
-    return isGuideUnfinished || !isGranted ? .guide : .settings
+    return isGranted ? .settings : .guide
 }

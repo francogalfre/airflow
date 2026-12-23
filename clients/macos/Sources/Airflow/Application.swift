@@ -66,7 +66,6 @@ import SwiftUI
         guide.keepProgress = { [welcome] in welcome.keep($0) }
         windows.opening = { [welcome, guide] in welcome.begin(guide) }
         guide.finish = { [weak self] in
-            self?.welcome.finish()
             self?.shouldStart = true
             self?.windows.closeSetup()
         }
@@ -135,7 +134,7 @@ import SwiftUI
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         let target = resolveReopenTarget(isGuideOpen: guide.visible, isSettingsOpen: windows.isSettingsOpen,
-                                         isGuideUnfinished: welcome.isUnfinished, isGranted: guide.granted)
+                                         isGranted: guide.granted)
         switch target {
         case .guide: showSetup()
         case .settings: guide.showSettings?()

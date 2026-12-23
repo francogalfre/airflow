@@ -14,18 +14,10 @@ extension UserDefaults: FlagStore {}
 @MainActor struct WelcomeRecord {
     let flags: any FlagStore
     private let closedKey = "AirflowDidShowSetup"
-    private let finishedKey = "AirflowDidFinishSetup"
     private let openKey = "AirflowSetupIsOpen"
     private let progressKey = "AirflowSetupProgress"
 
     init(flags: any FlagStore) { self.flags = flags }
-
-    /// Whether the guide was never closed, or was closed half way.
-    var isUnfinished: Bool {
-        guard !flags.bool(forKey: finishedKey) else { return false }
-
-        return !flags.bool(forKey: closedKey) || progress != nil
-    }
 
     /// Show the guide until the person closes it once, when it was interrupted, and while a permission is missing.
     func open(for guide: Guide, show: () -> Void) {
@@ -52,16 +44,11 @@ extension UserDefaults: FlagStore {}
         flags.set(data, forKey: progressKey)
     }
 
-    /// The person reached the end of the guide.
-    func finish() {
-        flags.set(true, forKey: finishedKey)
-    }
-
-    /// The person left the guide.
+    /// The person left the guide. Leaving from the last step ends it, so the next time starts from the beginning.
     func close() {
         flags.set(true, forKey: closedKey)
         flags.set(false, forKey: openKey)
-        if flags.bool(forKey: finishedKey) { flags.set(nil, forKey: progressKey) }
+        if progress?.isOnLastStep == true { flags.set(nil, forKey: progressKey) }
     }
 
     private var progress: PracticeProgress? {

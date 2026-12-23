@@ -12,6 +12,8 @@ package struct PracticeProgress: Codable, Equatable, Sendable {
     package var completed: Set<Int>
     package var mailAnswer: MailAnswer?
 
+    package var isOnLastStep: Bool { step >= Practice.steps.upperBound }
+
     package init(step: Int, completed: Set<Int>, mailAnswer: MailAnswer? = nil) {
         self.step = step
         self.completed = completed
@@ -20,7 +22,7 @@ package struct PracticeProgress: Codable, Equatable, Sendable {
 }
 
 package struct Practice {
-    private static let steps = 0...5
+    fileprivate static let steps = 0...5
 
     package var step = 0
     package var completed: Set<Int> = [5]
