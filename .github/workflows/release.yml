@@ -189,7 +189,7 @@ jobs:
   app:
     name: app
     needs: [version, preflight]
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 180 # Apple can hold the first images of a team for hours
     outputs:
       identity: ${{ steps.identity.outputs.identity }}
@@ -199,31 +199,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Read the Swift and Xcode versions
+      - name: Choose the pinned Xcode and check its SDK
         id: toolchain
-        shell: bash
-        run: |
-          set -euo pipefail
-          swift_version="$(
-            swift --version |
-              sed -n 's/.*Swift version \([0-9][^ ]*\).*/\1/p' |
-              head -n 1
-          )"
-          xcode_versions="$(xcodebuild -version)"
-          xcode_version="$(
-            printf '%s\n' "${xcode_versions}" |
-              awk '/^Xcode / { print $2; exit }'
-          )"
-          xcode_build="$(
-            printf '%s\n' "${xcode_versions}" |
-              awk '/^Build version / { print $3; exit }'
-          )"
-          if [ -z "${swift_version}" ] || [ -z "${xcode_version}" ] || [ -z "${xcode_build}" ]; then
-            echo "::error::Could not identify the installed Swift and Xcode versions"
-            exit 1
-          fi
-          printf 'id=swift-%s-xcode-%s-%s\n' \
-            "${swift_version}" "${xcode_version}" "${xcode_build}" >> "$GITHUB_OUTPUT"
+        run: python3 tools/packaging/toolchain.py --kind release
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.10"
@@ -261,6 +239,8 @@ jobs:
             --setup-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}" \
             --feed-url "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/appcast.xml"
           xcrun stapler validate dist/Airflow-*.dmg
+      - name: Check the SDK and the oldest macOS of the app
+        run: python3 tools/packaging/toolchain.py --built clients/macos/build/Airflow.app/Contents/MacOS/Airflow
       - name: Sign the disk image for the updater
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}

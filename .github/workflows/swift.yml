@@ -1,6 +1,9 @@
 name: swift
 
 # The macOS client. It runs only when the client or the protocol it shares with the core changes.
+# tools/packaging/toolchain.json names the Xcode of each run. The app is tested with the one that
+# builds a release. One more run uses the older Xcode, where Swift checks the thread of callbacks
+# that the newer SDK already describes, so a crash on the wrong thread shows there.
 on:
   push:
     branches: [main]
@@ -11,6 +14,7 @@ on:
       - "tools/checks/offline_fixture.py"
       - "tools/checks/smoke_offline_setup.py"
       - "tools/checks/verify_offline_dmg.py"
+      - "tools/packaging/toolchain.*"
       - ".github/workflows/swift.yml"
   pull_request:
     paths:
@@ -20,8 +24,10 @@ on:
       - "tools/checks/offline_fixture.py"
       - "tools/checks/smoke_offline_setup.py"
       - "tools/checks/verify_offline_dmg.py"
+      - "tools/packaging/toolchain.*"
       - ".github/workflows/swift.yml"
   workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -33,20 +39,31 @@ concurrency:
 jobs:
   test:
     name: test and build the app
-    runs-on: macos-15
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
           - mode: production-tests
+            runner: macos-26
+            xcode: release
             cache_prefix: swift-ci
             test_flags: ""
           - mode: development-tests
+            runner: macos-26
+            xcode: release
             cache_prefix: swift-ci-development
             test_flags: -Xswiftc -DAIRFLOW_DEVELOPMENT
           - mode: production-release
+            runner: macos-26
+            xcode: release
             cache_prefix: swift-ci-release
+            test_flags: ""
+          - mode: older-sdk-tests
+            runner: macos-15
+            xcode: older
+            cache_prefix: swift-ci-older
             test_flags: ""
     defaults:
       run:
@@ -55,31 +72,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Read the Swift and Xcode versions
+      - name: Choose the pinned Xcode and check its SDK
         id: toolchain
-        shell: bash
-        run: |
-          set -euo pipefail
-          swift_version="$(
-            swift --version |
-              sed -n 's/.*Swift version \([0-9][^ ]*\).*/\1/p' |
-              head -n 1
-          )"
-          xcode_versions="$(xcodebuild -version)"
-          xcode_version="$(
-            printf '%s\n' "${xcode_versions}" |
-              awk '/^Xcode / { print $2; exit }'
-          )"
-          xcode_build="$(
-            printf '%s\n' "${xcode_versions}" |
-              awk '/^Build version / { print $3; exit }'
-          )"
-          if [ -z "${swift_version}" ] || [ -z "${xcode_version}" ] || [ -z "${xcode_build}" ]; then
-            echo "::error::Could not identify the installed Swift and Xcode versions"
-            exit 1
-          fi
-          printf 'id=swift-%s-xcode-%s-%s\n' \
-            "${swift_version}" "${xcode_version}" "${xcode_build}" >> "$GITHUB_OUTPUT"
+        working-directory: .
+        env:
+          XCODE_KIND: ${{ matrix.xcode }}
+        run: python3 tools/packaging/toolchain.py --kind "$XCODE_KIND"
       - name: Restore the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -98,6 +96,10 @@ jobs:
       - name: Build the production executable
         if: matrix.mode == 'production-release'
         run: swift build -c release --product Airflow
+      - name: Check the SDK and the oldest macOS of the executable
+        if: matrix.mode == 'production-release'
+        working-directory: .
+        run: python3 tools/packaging/toolchain.py --built clients/macos/.build/release/Airflow
       - name: Smoke the offline setup verification harness
         if: matrix.mode == 'production-release'
         working-directory: .
