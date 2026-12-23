@@ -66,9 +66,11 @@ input. Before creating a draft, it runs these jobs:
   runtime, signs and archives it, unpacks the signed archive to check the core against it, and
   uploads the runtime and core archives. It receives only the certificate and its password. A
   final `if: always()` step deletes the temporary keychain and any decoded secret files.
-- `app` prepares its disk image tools from `uv.lock`, restores the Swift build cache, builds,
+- `app` chooses the pinned Xcode ([The Xcode of the app](#the-xcode-of-the-app)), prepares its disk
+  image tools from `uv.lock`, restores the Swift build cache, builds,
   signs and notarizes the disk image, checks the signature and staple with
-  `xcrun stapler validate`, and uploads the disk image. It receives all six secrets, signs the image for the updater and records
+  `xcrun stapler validate`, checks the SDK and the oldest macOS that the executable records, and
+  uploads the disk image. It receives all six secrets, signs the image for the updater and records
   the signing identity for `verify`. A final `if: always()` step deletes the temporary keychain
   and any decoded secret files.
 - `verify` prepares its manifest tools from `uv.lock`, downloads the engine and app artifacts,
@@ -124,10 +126,37 @@ it under the same key; a hit skips both. Every run then runs
 `build_runtime.py --out dist --package`, which signs the prepared folder and writes the archive.
 The job unpacks that signed archive into `dist/runtime` and passes it to
 `build_core.py --runtime dist/runtime`. The `app` job restores `clients/macos/.build` with a key
-built from `swift-release`, the runner OS and architecture, a hash of `Package.swift` and
+built from `swift-release`, the runner OS and architecture, the pinned Xcode, a hash of `Package.swift` and
 `Package.resolved`, and a hash of `Sources/**`, plus a prefix restore key, so an unchanged Swift
 build is reused. `setup-uv` caching is enabled in `engine` and `app` with `uv.lock` as the
 dependency glob.
+
+## The Xcode of the app
+
+`tools/packaging/toolchain.json` names the Xcode by version, build and macOS SDK, twice:
+
+- `release` builds the app and runs its tests, on `macos-26`. It must be the one the app is
+  developed and tried with, because the SDK changes how the app looks and how Swift behaves.
+- `older` runs the tests once more on `macos-15`. Its SDK does not say which callbacks can arrive on
+  another thread, so Swift checks that at run time, and a callback that wrongly belongs to the main
+  actor fails there. With the newer SDK the same mistake can pass every test. While this run exists,
+  the client cannot use an API that only the newer SDK has.
+
+`python3 tools/packaging/toolchain.py --kind release` finds that Xcode by its name, checks its build
+and its SDK and makes it the one of the next steps. If the runner no longer has it, or has another
+build under the same name, the job stops and lists what is installed. It never uses the default
+Xcode of the machine. `--built PATH` checks an executable: it must record the pinned SDK, open on
+macOS 14 and need no Swift library that the app does not carry.
+
+To change the Xcode, install the new one on a Mac, try the app built with it, and then change the pin.
+The versions of each runner are in the
+[runner images](https://github.com/actions/runner-images/tree/main/images/macos).
+
+The app opens on macOS 14 and later with either SDK. On macOS 14 and 15 its look does not change with
+SDK 26. On macOS 26 the system controls, menus and windows take the look of that system.
+
+`engine` and `verify` stay on `macos-15`. The runtime asks for packages for macOS 14 by name, whatever
+the runner is, and `verify` checks the image on another system than the one that built it.
 
 ## The five commands
 

@@ -1,0 +1,7 @@
+{
+  "minimum_system": "14.0",
+  "xcodes": {
+    "release": {"version": "26.5", "build": "17F42", "sdk": "26.5"},
+    "older": {"version": "16.4", "build": "16F6", "sdk": "15.5"}
+  }
+}
