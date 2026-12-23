@@ -32,7 +32,7 @@ The benchmarks in the table use simulated inputs. Running live benchmarks is a s
 
 ## Python inventory
 
-Counts from pytest collection on 2026-12-23: 25,334 cases in 1442 files. Each parameter
+Counts from pytest collection on 2026-12-23: 25,359 cases in 1444 files. Each parameter
 combination has its own case. Dialog tests cover the optional review mode.
 
 | Folder under [tests](../tests) | Cases | Files | What a failure points to |
@@ -48,7 +48,7 @@ combination has its own case. Dialog tests cover the optional review mode.
 | [inference](../tests/inference) | 523 | 23 | Local model inputs, selection and inference adapters |
 | [judge](../tests/judge) | 118 | 11 | Questions to the judge and its local fallback |
 | [moving](../tests/moving) | 228 | 18 | Lines prepared for things that move or show up |
-| [packaging](../tests/packaging) | 789 | 46 | Build manifests, distribution and installation |
+| [packaging](../tests/packaging) | 814 | 48 | Build manifests, distribution and installation |
 | [placing](../tests/placing) | 74 | 5 | Placing pieces that fall |
 | [planning](../tests/planning) | 3,978 | 252 | Sessions, evidence, progress and completion |
 | [privacy](../tests/privacy) | 809 | 50 | Redaction, cloud boundaries, sensitive fields and captures |
@@ -94,3 +94,36 @@ Some have multiple arguments. Their count is separate from pytest cases.
 | AirflowSetupTests | 85 | Installation and setup |
 | AirflowTests | 20 | App integration, permissions and menu bar |
 | AirflowUITests | 453 | Onboarding, preferences, status and overlays |
+
+## First run on a clean Mac
+
+The [first run workflow](../.github/workflows/firstrun.yml) does what a person does the first time,
+on hosted Macs with macOS 26 and macOS 15 that never had Airflow. Fakes cannot find what it looks for:
+a crash that only appears with the SDK a release is built with, or a window that stays behind System
+Settings. Start it from the Actions page or with `gh`.
+
+```sh
+gh workflow run firstrun.yml
+gh workflow run firstrun.yml -f release=v0.2.0
+```
+
+Without `release` it builds the disk image of the commit with the older SDK of the `macos-15` runner,
+signed ad hoc, and takes the engine from the latest published release. The steps are in
+[journey.py](../tools/checks/firstrun/journey.py):
+
+1. Install the app in Applications, open it and wait for the welcome window.
+2. Press the microphone button and Allow in the question macOS shows.
+3. Turn on Airflow for Accessibility, Input Monitoring and Screen Recording with the switches of System
+   Settings, sign with an administrator added for the run, and accept Quit & Reopen when macOS offers it.
+4. Wait for the engine to download and start, then greet the installed core and expect `ready`.
+5. Open the app again while the addresses of the release go nowhere.
+
+After each step the app must be the same live process, with no new crash report and its window the first
+one on the screen. A step that leaves the window behind is reported and the run goes on; a crash ends it.
+The job fails with one sentence, and its artifact keeps a picture of every step, the crash reports, the
+system log and `summary.md`.
+
+When a switch does not move, the permission is written in the permission database of macOS, which the
+hosted runners leave writable, and the summary says so. The driver refuses to start outside a hosted
+GitHub runner: it never runs on a person's Mac. Its logic is tested with a pretend Mac in
+`tests/packaging/test_firstrun_*.py`.

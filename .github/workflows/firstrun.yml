@@ -1,0 +1,90 @@
+name: firstrun
+
+# A real first run on a Mac that never had Airflow: it installs the disk image, answers what macOS
+# asks, lets the engine download and opens the app again with no connection. A commit is built with
+# the older SDK of macos-15, which adds checks at run time that a newer one leaves out.
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: A published release to try, such as v0.2.0; empty builds this commit
+        required: false
+        type: string
+  workflow_call:
+    inputs:
+      release:
+        description: A published release to try; empty builds this commit
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: disk image
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      RELEASE: ${{ inputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Take the disk image of the release
+        if: inputs.release != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          address="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE}" \
+            --jq '.assets[] | select(.name | endswith(".dmg")) | .browser_download_url')"
+          curl --fail --silent --show-error --location --create-dirs --remote-name --output-dir dist "$address"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: inputs.release == ''
+        with:
+          version: "0.13.10"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          python-version: "3.12"
+      - name: Build the disk image of this commit
+        if: inputs.release == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          uv run --no-project --python 3.12 python tools/packaging/locked_tools.py \
+            --environment dmg --python 3.12 --venv "$RUNNER_TEMP/airflow-tools/dmg"
+          published="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)"
+          "$RUNNER_TEMP/airflow-tools/dmg/bin/python" tools/packaging/build_dmg.py --out dist \
+            --setup-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${published}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: first-run-image-${{ inputs.release || 'commit' }}
+          path: dist/Airflow-*.dmg
+          compression-level: 0
+          if-no-files-found: error
+
+  journey:
+    name: first run (${{ matrix.os }})
+    needs: image
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-run-image-${{ inputs.release || 'commit' }}
+          path: dist
+      - name: Go through the first run
+        run: python3 -m tools.checks.firstrun dist/Airflow-*.dmg --evidence evidence
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: first-run-${{ inputs.release || 'commit' }}-${{ matrix.os }}
+          path: evidence
+          if-no-files-found: warn
