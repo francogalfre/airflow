@@ -41,6 +41,8 @@ import SwiftUI
 
     func closeSetup() { welcome.close() }
 
+    func interruptSetup() { visit.interrupt() }
+
     private func bringWelcomeBack() {
         if NSApp.isHidden { NSApp.unhideWithoutActivation() }
         bringForward(welcome)
@@ -57,7 +59,7 @@ import SwiftUI
         if notification.object as? NSWindow === welcome {
             refresh?.cancel()
             visit.end()
-            closed?()
+            if !visit.isInterrupted { closed?() }
         }
         updateActivation(excluding: notification.object as? NSWindow)
     }

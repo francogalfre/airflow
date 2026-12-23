@@ -9,6 +9,7 @@ import AirflowUI
     private let welcomeReturn: WelcomeReturn
     private let watchFrontApp: WatchFrontApp
     private var frontApps: (any FrontAppSource)?
+    private(set) var isInterrupted = false
 
     init(guide: Guide, record: WelcomeRecord, permissions: Permissions, watchFrontApp: @escaping WatchFrontApp,
          bringBack: @escaping () -> Void) {
@@ -29,10 +30,14 @@ import AirflowUI
         frontApps = source
     }
 
+    /// The app is quitting, maybe because macOS opens it again to apply a permission. Its window closes too, but nobody
+    /// left the guide, so the next launch goes on with it.
+    func interrupt() { isInterrupted = true }
+
     func end() {
         frontApps = nil
         guide.keepProgress = nil
         guide.visible = false
-        record.close()
+        if !isInterrupted { record.close() }
     }
 }

@@ -71,6 +71,28 @@ private struct GivenAccess: Access {
     #expect(openings == 0)
 }
 
+@MainActor @Test func aGuideThatClosedBecauseTheAppQuitOpensAgainOnItsStep() {
+    let stay = Stay()
+    stay.guide.microphone = true
+    stay.guide.accessibility = true
+    stay.guide.inputMonitoring = true
+    stay.visit.begin()
+    stay.guide.practice.move(2)
+    stay.visit.interrupt()
+    stay.visit.end()
+    stay.guide.practice = Practice()
+    let record = WelcomeRecord(flags: stay.flags)
+    var openings = 0
+
+    record.open(for: stay.guide) {
+        record.begin(stay.guide)
+        openings += 1
+    }
+
+    #expect(openings == 1)
+    #expect(stay.guide.practice.step == 2)
+}
+
 @MainActor @Test func somethingAllowedDuringTheStayBringsTheGuideBack() {
     let stay = Stay()
     stay.visit.begin()

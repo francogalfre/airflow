@@ -143,6 +143,13 @@ import SwiftUI
         return false
     }
 
+    /// It comes before macOS closes the windows, for every way of quitting.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        windows.interruptSetup()
+
+        return .terminateNow
+    }
+
     @objc private func showAbout() {
         guide.page = .about
         guide.showSettings?()
