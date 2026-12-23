@@ -1,18 +1,6 @@
 import Foundation
 import Observation
 
-protocol SetupSource: Sendable {
-    func manifest() async throws -> Manifest
-    func fetch(_ item: Manifest.Item, to destination: URL, progress: @Sendable (Phase) async -> Void) async throws
-    func unpackedSizes() async throws -> [String: Int64]?
-}
-
-extension SetupSource {
-    func unpackedSizes() async throws -> [String: Int64]? { nil }
-}
-
-extension Fetcher: SetupSource {}
-
 @Observable @MainActor public final class Setup {
     public let source: Source
     public private(set) var transfers: [Transfer] = []
@@ -38,6 +26,8 @@ extension Fetcher: SetupSource {}
     private var rate = Rate()
     private var lastUpdate = ContinuousClock.now
     private var received: Manifest?
+    private var waiting: Task<Void, Never>?
+    var recovery = Recovery()
     var capacity: (URL) throws -> Int64 = { root in
         let space = try root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
         guard let available = space.volumeAvailableCapacityForImportantUsage else { throw SetupIssue.storage }
@@ -58,6 +48,7 @@ extension Fetcher: SetupSource {}
     /// Begin one run, returning its lifetime for headless clients.
     @discardableResult public func start() -> Task<Void, Never>? {
         guard !allDone, !paused, task == nil else { return task }
+        waiting?.cancel()
         failure = nil
         rate = Rate()
         task = Task { await run() }
@@ -127,15 +118,26 @@ extension Fetcher: SetupSource {}
             try saveManifest()
             try await install(required: false, using: origin)
             current = nil
+            recovery.reset()
         } catch {
             guard !Task.isCancelled else { return }
-            let issue = Self.issue(error)
+            let issue = SetupIssue(error)
             failure = issue
             if let current { transfers[current].phase = .failed(issue) }
         }
         guard !Task.isCancelled else { return }
         task = nil
+        if failure?.isPassing == true { retryLater() }
         changed?()
+    }
+
+    /// Go on without the person once the connection is back.
+    private func retryLater() {
+        let wait = recovery.wait()
+        waiting = Task { [weak self] in
+            do { try await Task.sleep(for: wait) } catch { return }
+            self?.retry()
+        }
     }
 
     private func setupSource() throws -> any SetupSource {
@@ -275,20 +277,12 @@ extension Fetcher: SetupSource {}
     private func update(_ index: Int, phase: Phase) {
         if case .downloading(let bytes, let total) = phase {
             if bytes > 0 && bytes < total && lastUpdate.duration(to: .now) < .milliseconds(100) { return }
+            if bytes > transfers[index].bytes { recovery.reset() }
             lastUpdate = .now
             transfers[index].bytes = bytes
             rate.record(bytesDone, at: ProcessInfo.processInfo.systemUptime)
         }
         transfers[index].phase = phase
         changed?()
-    }
-
-    private static func issue(_ error: Error) -> SetupIssue {
-        switch error {
-        case let issue as SetupIssue: issue
-        case let error as URLError: error.code == .notConnectedToInternet ? .offline : .network
-        case is DecodingError: .manifest
-        default: .storage
-        }
     }
 }

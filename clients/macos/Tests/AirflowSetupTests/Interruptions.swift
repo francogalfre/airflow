@@ -19,4 +19,41 @@ extension Downloads {
         #expect(try Data(contentsOf: destination) == body)
         #expect(Stub.requests.count == body.count)
     }
+
+    @Test func aLostConnectionIsTakenUpAgainWithoutThePerson() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let release = manifest(entry("models/main", body: body))
+        let configuration = Stub.serve(Response(status: 0), Response(body: release), Response(body: body))
+        let setup = Setup(source: .folder(folder), root: root, configuration: configuration)
+        setup.recovery = Recovery(first: .milliseconds(1))
+
+        await setup.start()?.value
+        await wait { setup.allDone }
+
+        #expect(setup.allDone && setup.failure == nil)
+    }
+
+    @Test func aFailureThatDoesNotPassWaitsForThePerson() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let setup = Setup(source: .folder(folder), root: root, configuration: Stub.serve(Response(status: 404)))
+        setup.recovery = Recovery(first: .milliseconds(1))
+
+        await setup.start()?.value
+        try await Task.sleep(for: .milliseconds(100))
+
+        #expect(setup.failure == .http(404) && Stub.requests.count == 1)
+    }
+
+    private func wait(until isDone: () -> Bool) async {
+        for _ in 0..<500 where !isDone() { try? await Task.sleep(for: .milliseconds(10)) }
+    }
+}
+
+@Test func theWaitGrowsUntilAMinuteAndStartsAgain() {
+    var recovery = Recovery(first: .seconds(5))
+
+    #expect((0..<6).map { _ in recovery.wait() } == [5, 10, 20, 40, 60, 60].map { .seconds($0) })
+
+    recovery.reset()
+    #expect(recovery.wait() == .seconds(5))
 }
