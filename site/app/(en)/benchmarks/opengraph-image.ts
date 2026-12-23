@@ -6,5 +6,5 @@ export const size = SHARE_SIZE;
 export const contentType = SHARE_TYPE;
 
 export default function Image(): Promise<Response> {
-  return renderShare("benchmarks", "en");
+  return renderShare("benchmarks");
 }
