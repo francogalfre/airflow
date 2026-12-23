@@ -142,22 +142,34 @@ jobs:
         run: |
           key="$("$RUNNER_TEMP/airflow-tools/runtime/bin/python" tools/packaging/build_runtime.py --python 3.12 --key)"
           echo "key=$key" >> "$GITHUB_OUTPUT"
+      # The same runtime signed again has other bytes, and every installed copy would download it whole.
+      - name: Take the signed runtime of the last release when nothing in it changed
+        id: published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ steps.key.outputs.key }}
+        run: |
+          if gh release download --repo "$GITHUB_REPOSITORY" --pattern "runtime-${KEY}-macos-arm64.tar.xz" --dir dist; then
+            echo "reused=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Restore the unsigned runtime
         id: runtime
+        if: steps.published.outputs.reused != 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dist/runtime
           key: runtime-${{ steps.key.outputs.key }}-unsigned
       - name: Build the unsigned runtime
-        if: steps.runtime.outputs.cache-hit != 'true'
+        if: steps.published.outputs.reused != 'true' && steps.runtime.outputs.cache-hit != 'true'
         run: '"$RUNNER_TEMP/airflow-tools/runtime/bin/python" tools/packaging/build_runtime.py --python 3.12 --out dist --prepare'
       - name: Save the unsigned runtime
-        if: steps.runtime.outputs.cache-hit != 'true'
+        if: steps.published.outputs.reused != 'true' && steps.runtime.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dist/runtime
           key: runtime-${{ steps.key.outputs.key }}-unsigned
       - name: Sign and archive the runtime
+        if: steps.published.outputs.reused != 'true'
         run: |
           : "${AIRFLOW_SIGN_IDENTITY:?The runtime requires a signing identity}"
           "$RUNNER_TEMP/airflow-tools/runtime/bin/python" tools/packaging/build_runtime.py --python 3.12 --out dist --package

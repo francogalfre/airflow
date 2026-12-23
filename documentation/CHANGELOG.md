@@ -7,6 +7,19 @@ All notable changes to Airflow are documented in this file. The format is based 
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-23
+
+### The first minutes (2026-12-23)
+
+- Airflow no longer closes when the microphone is allowed. It happened to every new person in 0.2.0.
+- The guide comes back in front after each permission, and continues where it was when macOS closes Airflow to apply one.
+- Each permission shows one thing at a time: the question of macOS, or its switch in System Settings.
+- Opening Airflow again always shows something: the guide while a permission is missing, else the settings.
+- The first download goes on from where it was after a lost connection or a quit, and tries again by itself.
+- Nothing is asked of a cloud model before the sentence ends while a password field is in view.
+- Links of a page are read much faster.
+- The app is built with the Xcode it is tried with, and each version goes through a first installation on a clean Mac.
+
 ### A smaller repository (2026-12-23)
 
 - The Swift client is the only menu bar app. The Python menu and the builder of its launcher are removed, and with them

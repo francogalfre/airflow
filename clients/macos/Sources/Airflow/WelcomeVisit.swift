@@ -30,14 +30,19 @@ import AirflowUI
         frontApps = source
     }
 
-    /// The app is quitting, maybe because macOS opens it again to apply a permission. Its window closes too, but nobody
-    /// left the guide, so the next launch goes on with it.
-    func interrupt() { isInterrupted = true }
+    /// The app is ending with the guide open, as when macOS quits it to apply a permission: the guide opens again.
+    func interrupt() {
+        isInterrupted = true
+        frontApps = nil
+        guide.keepProgress = nil
+    }
 
     func end() {
+        guard !isInterrupted else { return }
+
         frontApps = nil
         guide.keepProgress = nil
         guide.visible = false
-        if !isInterrupted { record.close() }
+        record.close()
     }
 }

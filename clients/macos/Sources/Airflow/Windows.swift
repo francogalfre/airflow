@@ -41,7 +41,8 @@ import SwiftUI
 
     func closeSetup() { welcome.close() }
 
-    func interruptSetup() { visit.interrupt() }
+    /// macOS closes every window of an app that ends, which is not the person leaving the guide.
+    func appIsEnding() { visit.interrupt() }
 
     private func bringWelcomeBack() {
         if NSApp.isHidden { NSApp.unhideWithoutActivation() }

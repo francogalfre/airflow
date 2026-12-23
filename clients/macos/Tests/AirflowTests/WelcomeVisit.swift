@@ -71,28 +71,6 @@ private struct GivenAccess: Access {
     #expect(openings == 0)
 }
 
-@MainActor @Test func aGuideThatClosedBecauseTheAppQuitOpensAgainOnItsStep() {
-    let stay = Stay()
-    stay.guide.microphone = true
-    stay.guide.accessibility = true
-    stay.guide.inputMonitoring = true
-    stay.visit.begin()
-    stay.guide.practice.move(2)
-    stay.visit.interrupt()
-    stay.visit.end()
-    stay.guide.practice = Practice()
-    let record = WelcomeRecord(flags: stay.flags)
-    var openings = 0
-
-    record.open(for: stay.guide) {
-        record.begin(stay.guide)
-        openings += 1
-    }
-
-    #expect(openings == 1)
-    #expect(stay.guide.practice.step == 2)
-}
-
 @MainActor @Test func somethingAllowedDuringTheStayBringsTheGuideBack() {
     let stay = Stay()
     stay.visit.begin()
@@ -129,4 +107,21 @@ private struct GivenAccess: Access {
     stay.guide.practice.move(1)
     stay.visitSettings()
     #expect(stay.returns == 1)
+}
+
+/// macOS closes the windows of an app it quits to apply a permission; the person did not leave the guide.
+@MainActor @Test func aGuideThatMacOSInterruptsOpensAgainWhereItWas() {
+    let stay = Stay()
+    stay.visit.begin()
+    stay.guide.practice.move(2)
+    stay.visit.interrupt()
+    stay.visit.end()
+    var openings = 0
+
+    WelcomeRecord(flags: stay.flags).open(for: stay.guide) { openings += 1 }
+    stay.guide.practice = Practice()
+    WelcomeRecord(flags: stay.flags).begin(stay.guide)
+
+    #expect(openings == 1)
+    #expect(stay.guide.practice.step == 2)
 }

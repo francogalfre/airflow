@@ -61,6 +61,9 @@ class SpeakAhead:
             return
         if has_marker(words.text) or not self._can_ask():
             return
+        # What is said may be a password, and the word that tells so can come last.
+        if any(element.secure for element in self._host.pre_snap.elements):
+            return
 
         host = self._host
         snapshot, ahead, ticket = host.pre_snap, host._sight.ahead, host.revision.ticket(DRAFT_CLAUSE)

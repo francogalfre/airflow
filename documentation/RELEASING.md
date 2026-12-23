@@ -33,7 +33,7 @@ blocks the workflow until they are published and listed in `data/models.release.
 
 Packaging runs on an Apple silicon Mac with [uv](https://docs.astral.sh/uv/) and the Xcode command
 line tools, and never opens an app or a window. `X` below is the release string carried by
-`pyproject.toml` (0.2.0 today); `--release` overrides it. The local commands below use `python`;
+`pyproject.toml` (0.2.1 today); `--release` overrides it. The local commands below use `python`;
 the workflow prepares isolated tool environments from `uv.lock` with
 `tools/packaging/locked_tools.py` and runs each packaging step from its own interpreter (see
 [Pinned release tooling](#pinned-release-tooling)).
